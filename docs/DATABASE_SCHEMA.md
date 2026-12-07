@@ -1,0 +1,224 @@
+# Database Schema
+
+PostgreSQL 17, managed by SQLAlchemy 2.0 models in `backend/app/models/` and versioned by Alembic
+migrations in `backend/migrations/versions/`. **Never change the schema by hand:** change a model,
+generate a migration, review it, then apply it.
+
+## Entity-relationship diagram
+
+```mermaid
+erDiagram
+    users ||--o{ portfolios : owns
+    users ||--o{ audit_logs : "performed"
+    portfolios ||--o{ transactions : "ledger"
+    portfolios ||--o{ cash_ledger_entries : "cash"
+    portfolios ||--o{ holdings : "projection"
+    portfolios ||--o{ portfolio_snapshots : "valuation"
+    portfolios ||--o{ risk_analysis_results : ""
+    portfolios ||--o{ optimization_results : ""
+    portfolios }o--o| benchmarks : "compared to"
+    instruments ||--o{ daily_prices : "OHLCV"
+    instruments ||--o{ transactions : ""
+    instruments ||--o{ holdings : ""
+    instruments ||--o| benchmarks : "is index of"
+    transactions ||--o{ cash_ledger_entries : "creates"
+    transactions |o--o| transactions : "reverses"
+
+    users { uuid id PK
+            string email UK
+            string password_hash
+            string full_name
+            string role
+            bool is_active
+            timestamptz last_login_at }
+    portfolios { uuid id PK
+            uuid owner_id FK
+            string name
+            string base_currency
+            int benchmark_id FK
+            string status
+            date inception_date
+            timestamptz archived_at }
+    instruments { int id PK
+            string symbol UK
+            string exchange
+            string name
+            string isin
+            string instrument_type
+            string sector
+            string currency
+            timestamptz last_synced_at }
+    daily_prices { bigint id PK
+            int instrument_id FK
+            date trade_date
+            numeric open_high_low_close
+            numeric adj_close
+            bigint volume
+            string source
+            bool is_synthetic }
+    benchmarks { int id PK
+            string code UK
+            string name
+            int instrument_id FK }
+    transactions { uuid id PK
+            uuid portfolio_id FK
+            int instrument_id FK
+            string txn_type
+            date trade_date
+            numeric quantity
+            numeric price
+            numeric fees
+            numeric taxes
+            numeric net_cash_amount
+            string status
+            uuid reverses_transaction_id FK }
+    cash_ledger_entries { bigint id PK
+            uuid portfolio_id FK
+            uuid transaction_id FK
+            date entry_date
+            string entry_type
+            numeric amount }
+    holdings { bigint id PK
+            uuid portfolio_id FK
+            int instrument_id FK
+            numeric quantity
+            numeric average_cost
+            numeric realized_pnl }
+    portfolio_snapshots { bigint id PK
+            uuid portfolio_id FK
+            date snapshot_date
+            numeric market_value
+            numeric cash_balance
+            numeric total_value
+            numeric net_external_flow }
+    risk_analysis_results { uuid id PK
+            uuid portfolio_id FK
+            string analysis_type
+            numeric confidence_level
+            int horizon_days
+            jsonb result }
+    optimization_results { uuid id PK
+            uuid portfolio_id FK
+            string method
+            jsonb weights }
+    ml_models { uuid id PK
+            string name
+            int version
+            string task
+            string mlflow_run_id
+            string status }
+    audit_logs { bigint id PK
+            uuid user_id FK
+            string action
+            string entity_type
+            string entity_id
+            jsonb details }
+```
+
+## Design decisions
+
+### Primary keys
+* **UUID** for user-owned resources (`users`, `portfolios`, `transactions`, results, models).
+  UUIDs are not guessable, so `/portfolios/1`, `/portfolios/2` enumeration is impossible. They are
+  **not** a substitute for authorization, though: every query is still filtered by owner.
+* **Integer / BIGINT identity** for reference and high-volume data (`instruments`, `daily_prices`,
+  `audit_logs`). These are smaller, faster to index, and not secret.
+
+### Numeric precision
+
+| Kind | SQL type | Example |
+|---|---|---|
+| Price | `NUMERIC(18,4)` | 2,945.6500 |
+| Quantity | `NUMERIC(20,6)` | 12.500000 (fractional units after splits / MF units) |
+| Money amount | `NUMERIC(20,4)` | 1,25,000.0000 INR |
+| Average cost | `NUMERIC(20,6)` | weighted average needs extra digits |
+| Ratios / rates | `NUMERIC(10,6)` | confidence 0.950000 |
+
+Python receives these as `decimal.Decimal`. Floating point is used **only** inside analytics
+engines, where statistical error dwarfs rounding error.
+
+### Enumerations
+Stored as `VARCHAR` + `CHECK` constraint (SQLAlchemy `Enum(native_enum=False)`) rather than native
+PostgreSQL `ENUM` types. Adding a value to a native enum needs special migration handling;
+a check constraint is easy to alter.
+
+### Timestamps
+All `timestamptz` (UTC). Market dates (`trade_date`, `snapshot_date`) are plain `DATE`, because a
+trading day is a calendar concept in the exchange's timezone (IST), not an instant.
+
+## Tables
+
+### `users`
+| Column | Type | Constraints |
+|---|---|---|
+| id | uuid | PK |
+| email | varchar(320) | unique (stored lower-case) |
+| password_hash | varchar(255) | Argon2id hash — never the password |
+| full_name | varchar(200) | |
+| role | varchar(20) | `USER` \| `ADMIN` |
+| is_active | bool | default true |
+| last_login_at | timestamptz | nullable |
+| created_at / updated_at | timestamptz | server default `now()` |
+
+### `instruments`
+`symbol` is the provider symbol (`RELIANCE.NS`, `500325.BO`, `^NSEI`). `exchange`: `NSE` \| `BSE` \|
+`INDEX`. `instrument_type`: `EQUITY` \| `ETF` \| `INDEX` \| `MUTUAL_FUND` \| `CASH`. Indexes: unique
+`symbol`, b-tree on `name`, `sector`. `last_synced_at` / `data_provider` support freshness display.
+
+### `daily_prices`
+One row per instrument × trading day × source. Unique `(instrument_id, trade_date, source)`, so
+re-syncing **upserts** instead of duplicating, and real and synthetic series can never mix silently.
+`is_synthetic=true` marks demo data. `close` is the traded close; `adj_close` is adjusted for
+splits/dividends, and analytics use it for returns. Check constraints: `high >= low`, prices > 0,
+`volume >= 0`.
+
+### `benchmarks`
+Maps a friendly code (`NIFTY50`, `NIFTY100`, `SENSEX`) to an `INDEX` instrument, so benchmark prices
+live in `daily_prices` like everything else (no duplicate storage).
+
+### `portfolios`
+Owned by one user; unique `(owner_id, name)`. `status`: `ACTIVE` \| `ARCHIVED`. Archiving is a soft
+state, never a delete, because the ledger must survive.
+
+### `transactions` — the ledger (source of truth)
+`txn_type`: `BUY`, `SELL`, `DEPOSIT`, `WITHDRAWAL`, `DIVIDEND`, `SPLIT_ADJUSTMENT`.
+* `instrument_id` is required for BUY/SELL/DIVIDEND/SPLIT_ADJUSTMENT and null for cash-only types
+  (CHECK constraint).
+* `quantity > 0`, `price >= 0`, `fees >= 0`, `taxes >= 0`.
+* `split_ratio` (e.g. 2.0 for 1:2 split) is used only by SPLIT_ADJUSTMENT.
+* `net_cash_amount` is the **signed** cash impact (BUY: −(qty×price + fees + taxes)).
+* `status`: `ACTIVE` \| `REVERSED`. A correction creates a new row with `reverses_transaction_id`
+  pointing at the original; rows are never updated in place (except the `status` flag) or deleted.
+* Index `(portfolio_id, trade_date)` for ledger replay.
+
+### `cash_ledger_entries`
+Itemised cash movements generated from transactions (`DEPOSIT`, `WITHDRAWAL`, `TRADE_PRINCIPAL`,
+`FEE`, `TAX`, `DIVIDEND`, `REVERSAL`). Cash balance = `SUM(amount)`. Deliberately **no running
+balance column**: that would be a second source of truth that could disagree with the sum.
+
+### `holdings` (projection)
+Current position per `(portfolio_id, instrument_id)` (unique), rebuilt from the ledger by the
+portfolio engine: quantity, weighted average cost, total cost, realized P&L.
+
+### `portfolio_snapshots`
+End-of-day valuation, unique `(portfolio_id, snapshot_date)`. `net_external_flow` (deposits −
+withdrawals that day) is stored because time-weighted return must remove the effect of investor
+cash flows. `is_complete=false` when a price was missing that day.
+
+### `risk_analysis_results`, `optimization_results`
+Immutable records of each run: method, parameters, data window, result, assumptions and limitations
+(JSONB). This makes every number on a report reproducible.
+
+### `ml_models`
+Metadata for trained models: unique `(name, version)`, MLflow run id / model URI, feature list,
+training window, metrics, `status` (`TRAINED` → `VALIDATED` → `DEPLOYED` → `RETIRED`). A
+`ml_predictions` table is added in Phase 6.
+
+### `audit_logs`
+Append-only: who (`user_id`), what (`action`, `entity_type`, `entity_id`), details (JSONB),
+`request_id`, `ip_address`, when. Indexed by `(entity_type, entity_id)` and `(user_id, created_at)`.
+
+### Added in later phases
+`charge_schedules` (brokerage/STT/GST/stamp duty with effective dates, Phase 3),
+`data_sync_runs` (Phase 2), `ml_predictions` (Phase 6), `documents` / `document_chunks` with
+pgvector (Phase 10), `refresh_tokens` (Phase 14).

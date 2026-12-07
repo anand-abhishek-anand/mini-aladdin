@@ -1,0 +1,200 @@
+# Mini-Aladdin — Architecture
+
+> Educational prototype. Not investment advice. Does not execute trades. Market data from
+> Yahoo Finance (via `yfinance`) is **unofficial, delayed/historical** and is always labelled as such.
+
+## 1. High-level architecture
+
+Mini-Aladdin is a **modular monolith**: one FastAPI backend process (plus a background worker
+that runs the *same* code) with strictly separated internal modules, one PostgreSQL database,
+and one React single-page app.
+
+Why not microservices? Microservices add network calls, distributed transactions, separate
+deployments and service discovery. Those costs only pay off when separate teams need to deploy
+independently or parts need to scale very differently. For one developer and one database, a
+monolith with clean module boundaries gives the same separation of concerns without that
+overhead. If a module (e.g. ML training) later needs to scale on its own, its boundary is already
+drawn, so it can be extracted.
+
+```mermaid
+flowchart LR
+    subgraph Client
+        UI[React + TypeScript SPA<br/>Vite · Tailwind · TanStack Query]
+        MCPC[MCP client<br/>e.g. Claude Desktop / IDE]
+    end
+
+    subgraph Backend["FastAPI modular monolith (Python 3.12)"]
+        API[API layer<br/>routers · auth · validation]
+        subgraph Domain["Domain services"]
+            MD[Market data<br/>service]
+            PF[Portfolio &<br/>ledger engine]
+            AN[Analytics<br/>engine]
+            RK[Risk<br/>engine]
+            OPT[Optimization<br/>engine]
+            ML[ML service]
+            XAI[Explainability]
+            RPT[Reports]
+        end
+        subgraph AI["AI layer"]
+            AG[LangGraph agent]
+            RAG[RAG retriever]
+            TOOLS[Typed tool registry]
+        end
+        MCPS[MCP server<br/>same tool registry]
+        REPO[Repositories<br/>SQLAlchemy]
+        PROV[Provider adapters<br/>yfinance · demo dataset]
+    end
+
+    subgraph Infra
+        PG[(PostgreSQL<br/>+ pgvector)]
+        RD[(Redis<br/>cache + broker)]
+        WK[Celery worker<br/>sync · training · reports]
+        MLF[MLflow<br/>tracking + registry]
+        OLL[Ollama<br/>local LLM + embeddings]
+    end
+
+    YF[(Yahoo Finance<br/>unofficial)]
+
+    UI -- HTTPS JSON / JWT --> API
+    MCPC -- stdio / HTTP --> MCPS
+    API --> Domain
+    API --> AG
+    AG --> TOOLS --> Domain
+    MCPS --> TOOLS
+    AG --> RAG --> PG
+    AG --> OLL
+    Domain --> REPO --> PG
+    MD --> PROV --> YF
+    Domain -. enqueue .-> RD --> WK
+    WK --> Domain
+    ML --> MLF
+    MD -. cache .-> RD
+```
+
+## 2. How modules communicate
+
+The rules below keep the monolith from turning into a tangle:
+
+| Rule | Meaning |
+|---|---|
+| **Layering** | `api` → `services` → (`engines`, `repositories`, `providers`). Never the other way round. |
+| **Routers are thin** | A router validates input (Pydantic schema), checks auth, calls one service method, and returns a schema. No SQL or maths in routers. |
+| **Engines are pure** | `engines/analytics`, `engines/risk` and `engines/optimization` take NumPy/Pandas data in and return results out. They never touch the DB or HTTP, which makes them easy to unit-test with known numbers. |
+| **Services orchestrate** | A service loads data through repositories, calls engines, persists results, and writes audit logs inside one DB transaction. |
+| **Providers are adapters** | Every external data source implements one `MarketDataProvider` interface. Swapping Yahoo for a licensed vendor is a new adapter, not a rewrite. |
+| **One tool registry** | AI tools are thin typed wrappers around services. The LangGraph agent and the MCP server both use the **same** registry, so there is one source of truth and one set of authorization checks. |
+| **LLM never computes numbers** | The LLM chooses tools and writes explanations. Every number in an answer comes from a tool result, and a verification node checks this. |
+| **Async work via queue** | Long jobs (market sync, ML training, Monte Carlo with many paths, PDF reports) are queued to Celery via Redis; the API returns a job id that the UI polls. |
+
+### Request lifecycle (example: "Calculate 95% historical VaR")
+
+```mermaid
+sequenceDiagram
+    participant U as React UI
+    participant R as Risk router
+    participant S as RiskService
+    participant Repo as Repositories
+    participant E as Risk engine (pure)
+    participant DB as PostgreSQL
+    U->>R: POST /api/v1/portfolios/{id}/risk/var {method, confidence, horizon}
+    R->>R: validate JWT + Pydantic body
+    R->>S: run_var(user, portfolio_id, params)
+    S->>Repo: get_portfolio(id, owner=user) [authorization check]
+    S->>Repo: load holdings + price history
+    Repo->>DB: SQL
+    S->>E: historical_var(returns, weights, 0.95, 1d)
+    E-->>S: VaRResult(value, assumptions, limitations)
+    S->>Repo: save risk_analysis_result + audit_log (one transaction)
+    S-->>R: RiskResultSchema
+    R-->>U: 200 JSON
+```
+
+## 3. Repository structure (target)
+
+```text
+mini-aladdin/
+├── backend/
+│   ├── app/
+│   │   ├── main.py                 # FastAPI app factory, middleware, routers
+│   │   ├── core/                   # config, logging, database, security, errors
+│   │   ├── api/v1/                 # routers (thin HTTP layer)
+│   │   ├── models/                 # SQLAlchemy ORM entities (DB tables)
+│   │   ├── schemas/                # Pydantic request/response models
+│   │   ├── repositories/           # DB queries, ownership-scoped
+│   │   ├── services/               # orchestration + transactions
+│   │   ├── providers/              # market-data adapters (yfinance, demo)
+│   │   ├── engines/
+│   │   │   ├── portfolio/          # ledger replay, cost basis, P&L
+│   │   │   ├── analytics/          # returns, TWR/MWRR, ratios, attribution
+│   │   │   ├── risk/               # VaR/CVaR, stress, decomposition
+│   │   │   └── optimization/       # min-var, max-Sharpe, risk parity, frontier
+│   │   ├── ml/                     # features, training, walk-forward, registry
+│   │   ├── explainability/         # SHAP wrappers
+│   │   ├── ai/
+│   │   │   ├── agents/             # LangGraph graph
+│   │   │   ├── rag/                # ingestion, chunking, retrieval
+│   │   │   ├── tools/              # typed tool registry (shared with MCP)
+│   │   │   └── mcp/                # MCP server
+│   │   ├── reports/                # PDF/CSV/Excel builders
+│   │   ├── tasks/                  # Celery tasks
+│   │   └── utils/
+│   ├── migrations/                 # Alembic
+│   ├── tests/                      # unit/, integration/, api/
+│   ├── requirements.txt / requirements-dev.txt
+│   └── Dockerfile
+├── frontend/
+│   ├── src/
+│   │   ├── api/  components/  layouts/  pages/  hooks/  context/  types/  utils/  charts/
+│   │   └── features/ dashboard/ portfolios/ transactions/ market/ analytics/ risk/
+│   │                 optimization/ predictions/ explainability/ ai-assistant/ reports/ settings/
+│   ├── package.json
+│   └── Dockerfile
+├── docker/                         # postgres init scripts, nginx config
+├── docs/                           # architecture, methodology, learning notes
+├── .github/workflows/              # CI
+├── docker-compose.yml
+├── .env.example
+└── README.md
+```
+
+## 4. Technology decisions (and alternatives)
+
+| Concern | Choice | Why | Alternatives |
+|---|---|---|---|
+| API | FastAPI + Pydantic v2 | Type-driven validation, automatic OpenAPI/Swagger, fast to learn | Django REST (heavier), Flask (less built-in validation) |
+| ORM | SQLAlchemy 2.0 (**sync**) | Mature, explicit, works well with Pandas. Sync is simpler to reason about; FastAPI runs sync endpoints in a thread pool, and our hot paths are CPU-bound NumPy code anyway | Async SQLAlchemy, SQLModel, raw SQL |
+| Migrations | Alembic | Standard for SQLAlchemy; versioned, reviewable schema changes | Django migrations |
+| DB driver | psycopg 3 | Current official PostgreSQL driver | psycopg2 (legacy) |
+| Money | `Numeric(p, s)` in DB, `Decimal` in Python | Floats cannot represent 0.1 exactly; ledgers must reconcile to the paisa. Analytics (returns, covariance) use `float64` deliberately | Integer paise |
+| Passwords | Argon2id (`argon2-cffi`) | Current OWASP recommendation, memory-hard | bcrypt |
+| Auth | JWT access token (short-lived) + refresh token | Stateless API, works for SPA and MCP | Server sessions |
+| Background jobs | Celery + Redis | Retries, scheduling (beat), well documented | RQ, Dramatiq, APScheduler |
+| Vector store | pgvector | Reuses PostgreSQL: one backup, row-level ownership filtering with plain SQL | Chroma (separate store) |
+| LLM | Ollama (local) behind a small provider interface | Free, private, no API key | Hosted APIs |
+| ML tracking | MLflow | Experiments, artifacts, model registry | Weights & Biases |
+
+## 5. External dependencies and credentials
+
+| Dependency | Needed from | Credential? | Notes |
+|---|---|---|---|
+| PostgreSQL 17 | Phase 1 | Local password in `.env` | Runs in Docker |
+| Yahoo Finance via `yfinance` | Phase 2 | None | Unofficial; may rate-limit or change without notice. A **deterministic demo dataset**, clearly flagged `is_synthetic=true`, is used for tests and offline development |
+| Redis 7 | Phase 2 | None locally | Cache + Celery broker |
+| MLflow | Phase 6 | None locally | Runs in Docker; artifacts on a local volume |
+| Ollama | Phase 9 | None | Install from ollama.com; models such as `qwen2.5:7b` (chat/tool calling) and `nomic-embed-text` (embeddings). Needs about 8 GB RAM |
+| Cloud host | Phase 17 | Your account | e.g. Render / Railway / a VM; decided at deployment time |
+
+Secrets live only in `.env` (git-ignored). `.env.example` documents every variable with safe
+placeholder values.
+
+## 6. Data-integrity principles
+
+1. **The transaction ledger is the source of truth.** Holdings, cash and valuation snapshots are
+   *projections* that can be rebuilt from the ledger at any time.
+2. **Ledger rows are never edited or deleted.** A correction is a reversal transaction plus a new
+   transaction, so history is auditable.
+3. **Every price row records its `source`** and whether it is synthetic. Analytics report the data
+   window, the provider and the freshness they used.
+4. **No silent fallbacks.** If prices are missing or history is too short, the API returns a typed
+   error (e.g. `INSUFFICIENT_HISTORY`), not a number.
+5. **No look-ahead.** ML features at date *t* use only data available at the close of *t*.

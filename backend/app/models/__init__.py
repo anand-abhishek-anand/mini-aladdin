@@ -1,0 +1,25 @@
+"""Import every model here so `Base.metadata` knows all tables (Alembic relies on this)."""
+
+from app.models.analytics import MLModel, OptimizationResult, PortfolioSnapshot, RiskAnalysisResult
+from app.models.audit import AuditLog
+from app.models.base import Base
+from app.models.market import Benchmark, DailyPrice, Instrument
+from app.models.portfolio import CashLedgerEntry, Holding, Portfolio, Transaction
+from app.models.user import User
+
+__all__ = [
+    "AuditLog",
+    "Base",
+    "Benchmark",
+    "CashLedgerEntry",
+    "DailyPrice",
+    "Holding",
+    "Instrument",
+    "MLModel",
+    "OptimizationResult",
+    "Portfolio",
+    "PortfolioSnapshot",
+    "RiskAnalysisResult",
+    "Transaction",
+    "User",
+]
