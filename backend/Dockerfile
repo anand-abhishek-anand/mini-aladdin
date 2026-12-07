@@ -18,5 +18,5 @@ RUN useradd --create-home --uid 10001 appuser && chown -R appuser /app
 USER appuser
 
 EXPOSE 8000
-# Apply migrations, then start the API.
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# Apply migrations, load the reference instrument list (idempotent), then start the API.
+CMD ["sh", "-c", "alembic upgrade head && python -m app.cli seed-reference && uvicorn app.main:app --host 0.0.0.0 --port 8000"]

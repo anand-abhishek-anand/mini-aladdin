@@ -1,7 +1,8 @@
 # Local development stack.
 #   Database only (backend/frontend run on Windows):  docker compose up -d db
 #   Everything in containers:                         docker compose up --build
-# Redis, Celery worker and MLflow are added in the milestones that need them.
+#   Database + Redis for host-side dev:                docker compose up -d db redis
+# MLflow is added in the milestone that needs it.
 
 services:
   db:
@@ -23,14 +24,29 @@ services:
       timeout: 3s
       retries: 20
 
+  redis:
+    # Cache for price queries and the message broker for background jobs (Celery).
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   backend:
     build: ./backend
     env_file: .env
-    environment:
-      # Inside the Docker network the database host is the service name "db".
+    environment: &container-env
+      # Inside the Docker network hosts are service names ("db", "redis"), not 127.0.0.1.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-mini_aladdin}
-    depends_on:
+      REDIS_URL: redis://redis:6379/0
+    depends_on: &container-deps
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
@@ -39,6 +55,18 @@ services:
       interval: 10s
       timeout: 3s
       retries: 10
+
+  worker:
+    # Runs background jobs (bulk market sync) and the daily 18:30 IST schedule (-B = embedded beat).
+    # One worker with embedded beat is fine for a single-machine prototype; production runs beat separately.
+    build: ./backend
+    env_file: .env
+    environment: *container-env
+    depends_on:
+      <<: *container-deps
+      backend:
+        condition: service_healthy   # backend applies migrations before the worker touches the DB
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "-B", "--loglevel=INFO", "--concurrency=1", "--schedule=/tmp/celerybeat-schedule"]
 
   frontend:
     build: ./frontend

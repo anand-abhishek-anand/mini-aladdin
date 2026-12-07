@@ -81,6 +81,13 @@ class ExternalServiceError(AppError):
     code = "EXTERNAL_SERVICE_ERROR"
 
 
+class ServiceUnavailableError(AppError):
+    """A required internal dependency (job queue, cache, worker) is not available."""
+
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    code = "SERVICE_UNAVAILABLE"
+
+
 def _error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
     return {
         "error": {

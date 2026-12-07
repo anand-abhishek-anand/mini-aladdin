@@ -36,7 +36,7 @@ From the repository root in PowerShell:
 
 ```powershell
 Copy-Item .env.example .env        # then edit POSTGRES_PASSWORD (and the two URLs) and JWT_SECRET_KEY
-docker compose up -d db            # PostgreSQL on 127.0.0.1:5432 (+ creates mini_aladdin_test)
+docker compose up -d db redis      # PostgreSQL on 127.0.0.1:5432 (+ mini_aladdin_test), Redis on :6379
 ```
 
 Backend (terminal 1):
@@ -47,6 +47,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 alembic upgrade head
+python -m app.cli seed-reference   # 59 NSE/BSE instruments + 4 benchmark indices (safe to re-run)
 uvicorn app.main:app --reload
 ```
 
@@ -64,10 +65,33 @@ npm run dev
 | http://127.0.0.1:8000/docs | Swagger UI (interactive API docs) |
 | http://127.0.0.1:8000/api/v1/health/ready | Readiness (DB + migration revision) |
 
+## Market data (Milestone 2)
+
+Prices are **end-of-day** from Yahoo Finance via `yfinance` (unofficial, delayed, not licensed for
+redistribution). A **synthetic** `demo` source works offline and is always labelled as such.
+
+```powershell
+cd backend
+python -m app.cli sync ^NSEI                       # NIFTY 50 first: it defines the trading calendar
+python -m app.cli sync RELIANCE.NS                 # 5 years of daily bars, validated
+python -m app.cli sync RELIANCE.NS --provider demo # synthetic data, stored separately
+python -m app.cli sync-all                         # every active instrument (takes a few minutes)
+```
+
+Background jobs (queue a sync of everything, plus the daily 18:30 IST schedule) need Redis and a
+Celery worker. Easiest is Docker: `docker compose up -d redis worker`. On the Windows host:
+`celery -A app.tasks.celery_app worker -B --pool=solo --loglevel=INFO`.
+
+Main endpoints (see `/docs` for all): `GET /api/v1/instruments?q=bank`,
+`GET /api/v1/instruments/{symbol}/prices`, `POST /api/v1/instruments/{symbol}/sync`,
+`GET /api/v1/instruments/{symbol}/data-status`, `POST /api/v1/market-data/sync-all`,
+`GET /api/v1/market-data/jobs/{task_id}`. Symbols with `^` or `&` must be URL-encoded
+(`%5ENSEI`, `M%26M.NS`).
+
 ## Everything in Docker
 
 ```powershell
-docker compose up -d --build       # db + backend (runs migrations) + frontend (nginx)
+docker compose up -d --build       # db, redis, backend (migrations + seed), worker (Celery + beat), frontend (nginx)
 ```
 
 Open http://localhost:3000. Stop with `docker compose down` (add `-v` to also delete the
@@ -96,6 +120,10 @@ npm test ; npm run lint ; npm run typecheck ; npm run build
 | `TEST_DATABASE_URL is not set` | Copy the variable from `.env.example` into `.env` |
 | `Activate.ps1 cannot be loaded` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | Port 5432 already in use | Set `POSTGRES_PORT=5433` and update both URLs in `.env` |
+| `error during connect` / `docker` commands hang | Docker Desktop is not running (it does not always start after a reboot). Start it and wait for "Engine running" |
+| Sync fails with `RATE_LIMITED` or `PROVIDER_UNAVAILABLE` | Yahoo is throttling or down. Existing data is kept; retry later, or use `--provider demo` (labelled synthetic) |
+| `QUEUE_UNAVAILABLE` (503) on "sync all" | `REDIS_URL` is empty or Redis isn't running: `docker compose up -d redis` |
+| Instrument shows *Delayed* right after a sync | Normal before ~18:00 IST, or when Yahoo published an incomplete last bar (rejected by validation, re-fetched next sync) |
 
 ## License
 

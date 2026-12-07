@@ -84,3 +84,15 @@ class MLModelStatus(StrEnum):
     VALIDATED = "VALIDATED"
     DEPLOYED = "DEPLOYED"
     RETIRED = "RETIRED"
+
+
+class SyncStatus(StrEnum):
+    RUNNING = "RUNNING"
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
+
+
+class SyncTrigger(StrEnum):
+    MANUAL = "MANUAL"
+    SCHEDULED = "SCHEDULED"
+    REGISTRATION = "REGISTRATION"

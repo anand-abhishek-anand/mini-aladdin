@@ -24,7 +24,7 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
 | # | Milestone (phase) | Acceptance tests (automated unless noted) |
 |---|---|---|
 | M1 | Foundation (P1) | `/health/live` 200; `/health/ready` reports DB up; Alembic `upgrade head` creates all 13 tables; unique/FK/check constraints enforced; password hash ≠ password and verifies; frontend builds and shows backend status; `docker compose up` starts db + backend + frontend |
-| M2 | Market data (P2) | Provider interface mocked; re-sync is idempotent (no duplicate rows); validation flags gaps, non-positive prices, high<low, >25% jumps; provider outage → typed error, last good data kept; demo data flagged synthetic; freshness exposed by API |
+| M2 | Market data (P2) | Provider interface mocked; re-sync is idempotent (no duplicate rows); validation flags gaps, non-positive prices, high<low, abnormal jumps (>20% equity, >10% index, unless explained by a split/adjustment); provider outage → typed error, last good data kept; demo data flagged synthetic; freshness exposed by API |
 | M3 | Portfolio + ledger + auth (P3, P14 core) | Register/login/JWT; user A gets 404 on user B's portfolio (every endpoint); deposit/buy/sell/dividend/split replay gives hand-computed holdings, average cost, realized/unrealized P&L; insufficient cash/holdings rejected; reversal restores state; ledger cash = Σ entries |
 | M4 | Valuation + analytics (P4) | Deterministic datasets: returns, CAGR, volatility, Sharpe, Sortino, max drawdown, beta/alpha match hand calculations within 1e-9; TWR ignores deposits; MWRR solves NPV=0; insufficient history → error |
 | M5 | Risk (P5) | Historical/parametric/MC VaR & CVaR on known distributions (normal: VaR95 ≈ 1.645σ); CVaR ≥ VaR; component contributions sum to total; stress scenarios apply shocks correctly |
@@ -39,14 +39,21 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
 
 - [x] Architecture, module boundaries, repository structure documented
 - [x] Database schema designed
-- [ ] **M1 Foundation** — in progress
-  - [ ] Backend config / logging / errors / health
-  - [ ] ORM models for 13 entities + initial migration
-  - [ ] Backend tests
-  - [ ] Frontend scaffold (React/TS/Vite/Tailwind/Router/Query/Axios)
-  - [ ] Docker Compose (db, backend, frontend)
-  - [ ] Teaching note 01
-- [ ] M2 Market data
+- [x] **M1 Foundation**
+  - [x] Backend config / logging / errors / health
+  - [x] ORM models for 13 entities + initial migration
+  - [x] Backend tests
+  - [x] Frontend scaffold (React/TS/Vite/Tailwind/Router/Query/Axios)
+  - [x] Docker Compose (db, backend, frontend)
+  - [x] Teaching note 01
+- [x] **M2 Market data**
+  - [x] Provider adapter (yfinance + labelled synthetic demo), typed errors, retry with back-off
+  - [x] Validation engine (reject / warn / explain), benchmark trading calendar, freshness
+  - [x] Idempotent upsert, sync-run history, audit log, reference instrument seed (59 + 4 benchmarks)
+  - [x] Redis cache (version keys, graceful degradation), Celery worker + daily beat schedule
+  - [x] API: search, register, prices, sync, data status, providers, benchmarks, jobs
+  - [x] Market data page: search, price/volume chart, range & basis toggles, quality panel, sync
+  - [x] Teaching note 02
 - [ ] M3 Portfolio, ledger, authentication
 - [ ] M4 Valuation and analytics
 - [ ] M5 Risk engine

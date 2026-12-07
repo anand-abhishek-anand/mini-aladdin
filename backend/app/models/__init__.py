@@ -3,7 +3,7 @@
 from app.models.analytics import MLModel, OptimizationResult, PortfolioSnapshot, RiskAnalysisResult
 from app.models.audit import AuditLog
 from app.models.base import Base
-from app.models.market import Benchmark, DailyPrice, Instrument
+from app.models.market import Benchmark, DailyPrice, DataSyncRun, Instrument
 from app.models.portfolio import CashLedgerEntry, Holding, Portfolio, Transaction
 from app.models.user import User
 
@@ -13,6 +13,7 @@ __all__ = [
     "Benchmark",
     "CashLedgerEntry",
     "DailyPrice",
+    "DataSyncRun",
     "Holding",
     "Instrument",
     "MLModel",

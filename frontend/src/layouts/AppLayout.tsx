@@ -4,7 +4,10 @@ import { NavLink, Outlet } from 'react-router'
  * Navigation lists only pages that exist and work. Each milestone adds its own entries,
  * so there are never links to unfinished screens.
  */
-const NAV_ITEMS = [{ to: '/', label: 'System status' }] as const
+const NAV_ITEMS = [
+  { to: '/', label: 'System status', end: true },
+  { to: '/market', label: 'Market data', end: false },
+] as const
 
 export function AppLayout() {
   return (
@@ -30,7 +33,7 @@ export function AppLayout() {
               <li key={item.to}>
                 <NavLink
                   to={item.to}
-                  end
+                  end={item.end}
                   className={({ isActive }) =>
                     `block rounded-lg px-3 py-2 text-sm font-medium transition ${
                       isActive

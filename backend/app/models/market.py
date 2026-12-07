@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -19,10 +20,11 @@ from sqlalchemy import (
     func,
     true,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin, enum_column
-from app.models.enums import Exchange, InstrumentType
+from app.models.base import Base, TimestampMixin, enum_column, json_default
+from app.models.enums import Exchange, InstrumentType, SyncStatus, SyncTrigger
 
 PRICE = Numeric(18, 4)
 
@@ -93,3 +95,39 @@ class Benchmark(TimestampMixin, Base):
     description: Mapped[str | None] = mapped_column(Text)
 
     instrument: Mapped[Instrument] = relationship()
+
+
+class DataSyncRun(Base):
+    """One attempt to pull prices for one instrument from one provider.
+
+    Failed runs are kept too: they explain gaps and stale data ("Yahoo was rate-limiting on
+    2026-12-07"), and the last *successful* run is what freshness is measured against.
+    """
+
+    __tablename__ = "data_sync_runs"
+    __table_args__ = (
+        Index("ix_data_sync_runs_instrument_started", "instrument_id", "started_at"),
+        CheckConstraint(
+            "rows_received >= 0 AND rows_inserted >= 0 AND rows_updated >= 0"
+            " AND rows_rejected >= 0",
+            name="row_counts_non_negative",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id", ondelete="CASCADE"))
+    provider: Mapped[str] = mapped_column(String(50))
+    trigger: Mapped[SyncTrigger] = mapped_column(enum_column(SyncTrigger, "sync_trigger", 16))
+    status: Mapped[SyncStatus] = mapped_column(enum_column(SyncStatus, "sync_status", 16))
+    requested_start: Mapped[date]
+    requested_end: Mapped[date]
+    rows_received: Mapped[int] = mapped_column(default=0, server_default="0")
+    rows_inserted: Mapped[int] = mapped_column(default=0, server_default="0")
+    rows_updated: Mapped[int] = mapped_column(default=0, server_default="0")
+    rows_rejected: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Validation summary: counts by issue code plus the first few issues (capped).
+    issues: Mapped[dict[str, Any]] = mapped_column(JSONB, default=json_default, server_default="{}")
+    error_code: Mapped[str | None] = mapped_column(String(50))
+    error_message: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    finished_at: Mapped[datetime | None]

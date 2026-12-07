@@ -7,6 +7,7 @@ start-up, so a misconfigured deployment fails immediately instead of at the firs
 
 from __future__ import annotations
 
+from datetime import time
 from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated
@@ -59,6 +60,30 @@ class Settings(BaseSettings):
     # Used for JWT signing from Milestone 3 onwards. Validated now so production can never
     # start with the development placeholder.
     jwt_secret_key: SecretStr = SecretStr(_INSECURE_SECRET)
+
+    # --- Market data (Milestone 2). Assumptions are configuration, not code. ---------------
+    market_data_provider: str = Field(default="yfinance", pattern="^(yfinance|demo)$")
+    market_data_default_history_years: int = Field(default=5, ge=1, le=30)
+    # On re-sync, re-fetch this many days before the last stored bar so late corrections
+    # by the provider (revised volumes, adjusted closes) are picked up.
+    market_data_resync_overlap_days: int = Field(default=7, ge=0, le=60)
+    # |daily close-to-close move| above this is flagged. NSE price bands for most stocks
+    # are 2-20%, so a bigger move usually means bad data or a corporate action.
+    market_data_max_daily_move_equity: float = Field(default=0.20, gt=0, lt=1)
+    market_data_max_daily_move_index: float = Field(default=0.10, gt=0, lt=1)
+    market_data_stale_run_days: int = Field(default=5, ge=2)
+    # NSE closes 15:30 IST; Yahoo's end-of-day bar is reliably available a while later.
+    market_data_available_after_ist: time = time(18, 0)
+    market_sync_hour_ist: int = Field(default=18, ge=0, le=23)
+    market_sync_minute_ist: int = Field(default=30, ge=0, le=59)
+    market_sync_pause_seconds: float = Field(default=1.0, ge=0)  # be polite to the provider
+    yfinance_timeout_seconds: float = Field(default=20, gt=0)
+    yfinance_max_retries: int = Field(default=2, ge=0, le=5)
+
+    # --- Redis: cache + Celery broker. Optional: without it, caching is simply disabled
+    # and background jobs cannot be queued (synchronous sync still works). ---------------------
+    redis_url: str | None = None
+    cache_ttl_seconds: int = Field(default=600, ge=1)
 
     @field_validator("cors_origins", mode="before")
     @classmethod

@@ -8,3 +8,10 @@ SQLAlchemy==2.1.10          # ORM + SQL toolkit
 alembic==1.20.1             # database migrations
 psycopg[binary]==3.3.9      # PostgreSQL driver (psycopg 3)
 argon2-cffi==25.1.0         # Argon2id password hashing
+# --- Milestone 2: market data ---
+pandas==3.1.2               # tabular time series (bars, validation)
+numpy==2.5.5                # numerics, business-day calendar, demo GBM simulation
+yfinance==1.8.0             # Yahoo Finance adapter (unofficial data source)
+tzdata==2026.6              # IANA time zones (Asia/Kolkata) on Windows / slim images
+redis==8.2.0                # cache client
+celery[redis]==5.7.0        # background jobs + daily schedule (beat)

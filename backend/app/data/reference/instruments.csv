@@ -1,0 +1,60 @@
+symbol,exchange,instrument_type,name,sector,industry
+^NSEI,INDEX,INDEX,NIFTY 50,,Broad market index
+^CNX100,INDEX,INDEX,NIFTY 100,,Broad market index
+^NSEBANK,INDEX,INDEX,NIFTY BANK,Financial Services,Sector index
+^BSESN,INDEX,INDEX,S&P BSE SENSEX,,Broad market index
+RELIANCE.NS,NSE,EQUITY,Reliance Industries Ltd,Oil Gas & Consumable Fuels,Refineries & Marketing
+TCS.NS,NSE,EQUITY,Tata Consultancy Services Ltd,Information Technology,IT Services & Consulting
+INFY.NS,NSE,EQUITY,Infosys Ltd,Information Technology,IT Services & Consulting
+HCLTECH.NS,NSE,EQUITY,HCL Technologies Ltd,Information Technology,IT Services & Consulting
+WIPRO.NS,NSE,EQUITY,Wipro Ltd,Information Technology,IT Services & Consulting
+TECHM.NS,NSE,EQUITY,Tech Mahindra Ltd,Information Technology,IT Services & Consulting
+HDFCBANK.NS,NSE,EQUITY,HDFC Bank Ltd,Financial Services,Private Sector Bank
+ICICIBANK.NS,NSE,EQUITY,ICICI Bank Ltd,Financial Services,Private Sector Bank
+KOTAKBANK.NS,NSE,EQUITY,Kotak Mahindra Bank Ltd,Financial Services,Private Sector Bank
+AXISBANK.NS,NSE,EQUITY,Axis Bank Ltd,Financial Services,Private Sector Bank
+INDUSINDBK.NS,NSE,EQUITY,IndusInd Bank Ltd,Financial Services,Private Sector Bank
+SBIN.NS,NSE,EQUITY,State Bank of India,Financial Services,Public Sector Bank
+BAJFINANCE.NS,NSE,EQUITY,Bajaj Finance Ltd,Financial Services,Non Banking Financial Company
+BAJAJFINSV.NS,NSE,EQUITY,Bajaj Finserv Ltd,Financial Services,Holding Company
+SHRIRAMFIN.NS,NSE,EQUITY,Shriram Finance Ltd,Financial Services,Non Banking Financial Company
+SBILIFE.NS,NSE,EQUITY,SBI Life Insurance Company Ltd,Financial Services,Life Insurance
+HDFCLIFE.NS,NSE,EQUITY,HDFC Life Insurance Company Ltd,Financial Services,Life Insurance
+ITC.NS,NSE,EQUITY,ITC Ltd,Fast Moving Consumer Goods,Diversified FMCG
+HINDUNILVR.NS,NSE,EQUITY,Hindustan Unilever Ltd,Fast Moving Consumer Goods,Personal Care
+NESTLEIND.NS,NSE,EQUITY,Nestle India Ltd,Fast Moving Consumer Goods,Packaged Foods
+BRITANNIA.NS,NSE,EQUITY,Britannia Industries Ltd,Fast Moving Consumer Goods,Packaged Foods
+TATACONSUM.NS,NSE,EQUITY,Tata Consumer Products Ltd,Fast Moving Consumer Goods,Tea & Coffee
+BHARTIARTL.NS,NSE,EQUITY,Bharti Airtel Ltd,Telecommunication,Telecom Services
+LT.NS,NSE,EQUITY,Larsen & Toubro Ltd,Construction,Civil Construction
+MARUTI.NS,NSE,EQUITY,Maruti Suzuki India Ltd,Automobile and Auto Components,Passenger Cars
+M&M.NS,NSE,EQUITY,Mahindra & Mahindra Ltd,Automobile and Auto Components,Passenger Cars & Utility Vehicles
+BAJAJ-AUTO.NS,NSE,EQUITY,Bajaj Auto Ltd,Automobile and Auto Components,2/3 Wheelers
+HEROMOTOCO.NS,NSE,EQUITY,Hero MotoCorp Ltd,Automobile and Auto Components,2/3 Wheelers
+EICHERMOT.NS,NSE,EQUITY,Eicher Motors Ltd,Automobile and Auto Components,2/3 Wheelers
+SUNPHARMA.NS,NSE,EQUITY,Sun Pharmaceutical Industries Ltd,Healthcare,Pharmaceuticals
+DRREDDY.NS,NSE,EQUITY,Dr. Reddy's Laboratories Ltd,Healthcare,Pharmaceuticals
+CIPLA.NS,NSE,EQUITY,Cipla Ltd,Healthcare,Pharmaceuticals
+DIVISLAB.NS,NSE,EQUITY,Divi's Laboratories Ltd,Healthcare,Pharmaceuticals
+APOLLOHOSP.NS,NSE,EQUITY,Apollo Hospitals Enterprise Ltd,Healthcare,Hospital
+ASIANPAINT.NS,NSE,EQUITY,Asian Paints Ltd,Consumer Durables,Paints
+TITAN.NS,NSE,EQUITY,Titan Company Ltd,Consumer Durables,Gems Jewellery & Watches
+TRENT.NS,NSE,EQUITY,Trent Ltd,Consumer Services,Speciality Retail
+ULTRACEMCO.NS,NSE,EQUITY,UltraTech Cement Ltd,Construction Materials,Cement & Cement Products
+GRASIM.NS,NSE,EQUITY,Grasim Industries Ltd,Construction Materials,Cement & Cement Products
+TATASTEEL.NS,NSE,EQUITY,Tata Steel Ltd,Metals & Mining,Iron & Steel
+JSWSTEEL.NS,NSE,EQUITY,JSW Steel Ltd,Metals & Mining,Iron & Steel
+HINDALCO.NS,NSE,EQUITY,Hindalco Industries Ltd,Metals & Mining,Aluminium
+COALINDIA.NS,NSE,EQUITY,Coal India Ltd,Oil Gas & Consumable Fuels,Coal
+ONGC.NS,NSE,EQUITY,Oil & Natural Gas Corporation Ltd,Oil Gas & Consumable Fuels,Oil Exploration & Production
+BPCL.NS,NSE,EQUITY,Bharat Petroleum Corporation Ltd,Oil Gas & Consumable Fuels,Refineries & Marketing
+NTPC.NS,NSE,EQUITY,NTPC Ltd,Power,Power Generation
+POWERGRID.NS,NSE,EQUITY,Power Grid Corporation of India Ltd,Power,Power Transmission
+ADANIENT.NS,NSE,EQUITY,Adani Enterprises Ltd,Metals & Mining,Trading & Distributors
+ADANIPORTS.NS,NSE,EQUITY,Adani Ports and Special Economic Zone Ltd,Services,Port & Port Services
+BEL.NS,NSE,EQUITY,Bharat Electronics Ltd,Capital Goods,Aerospace & Defense
+RELIANCE.BO,BSE,EQUITY,Reliance Industries Ltd,Oil Gas & Consumable Fuels,Refineries & Marketing
+TCS.BO,BSE,EQUITY,Tata Consultancy Services Ltd,Information Technology,IT Services & Consulting
+HDFCBANK.BO,BSE,EQUITY,HDFC Bank Ltd,Financial Services,Private Sector Bank
+INFY.BO,BSE,EQUITY,Infosys Ltd,Information Technology,IT Services & Consulting
+SBIN.BO,BSE,EQUITY,State Bank of India,Financial Services,Public Sector Bank

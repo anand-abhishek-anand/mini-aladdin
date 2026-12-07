@@ -23,3 +23,8 @@ plugins = ["pydantic.mypy"]
 strict = true
 ignore_missing_imports = true
 exclude = ["migrations/"]
+
+# Celery ships without type hints, so its @task decorator cannot be type-checked.
+[[tool.mypy.overrides]]
+module = ["app.tasks.*"]
+disallow_untyped_decorators = false
