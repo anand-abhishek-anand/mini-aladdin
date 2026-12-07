@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query, status
 from kombu.exceptions import OperationalError as BrokerError
 
-from app.api.deps import AppSettings, DbSession, MarketService
+from app.api.deps import AdminUser, AppSettings, DbSession, MarketService
 from app.api.v1.converters import sync_run_out
 from app.core.errors import ServiceUnavailableError
 from app.models.enums import SyncTrigger
@@ -60,10 +60,10 @@ def _require_queue(settings: AppSettings) -> None:
     "/sync-all",
     response_model=JobAccepted,
     status_code=status.HTTP_202_ACCEPTED,
-    summary="Queue a sync of every active instrument (runs in the Celery worker)",
+    summary="Queue a sync of every active instrument (admin; runs in the Celery worker)",
 )
 def sync_all(
-    settings: AppSettings, market: MarketService, provider: str | None = None
+    _admin: AdminUser, settings: AppSettings, market: MarketService, provider: str | None = None
 ) -> JobAccepted:
     _require_queue(settings)
     provider_name = market.resolve_source(provider)  # validate before queueing

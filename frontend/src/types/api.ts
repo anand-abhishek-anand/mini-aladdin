@@ -162,3 +162,137 @@ export interface Provider {
   disclaimer: string
   is_default: boolean
 }
+
+// --- Milestone 3: auth & portfolios --------------------------------------------------------
+
+/** Money, prices and quantities arrive as decimal strings ("1341.5000") to keep every paisa. */
+export type DecimalString = string
+
+export interface User {
+  id: string
+  email: string
+  full_name: string
+  role: 'USER' | 'ADMIN'
+  created_at: string
+  last_login_at: string | null
+}
+
+export interface TokenResponse {
+  access_token: string
+  token_type: 'bearer'
+  expires_in: number
+  user: User
+}
+
+export interface Benchmark {
+  code: string
+  name: string
+  symbol: string
+}
+
+export type TransactionType =
+  'BUY' | 'SELL' | 'DEPOSIT' | 'WITHDRAWAL' | 'DIVIDEND' | 'SPLIT_ADJUSTMENT'
+
+export interface Portfolio {
+  id: string
+  name: string
+  description: string | null
+  base_currency: string
+  benchmark_code: string | null
+  status: 'ACTIVE' | 'ARCHIVED'
+  inception_date: string | null
+  created_at: string
+  transaction_count: number
+}
+
+export interface Transaction {
+  id: string
+  sequence: number
+  txn_type: TransactionType
+  trade_date: string
+  settlement_date: string | null
+  symbol: string | null
+  instrument_name: string | null
+  quantity: DecimalString | null
+  price: DecimalString | null
+  gross_amount: DecimalString
+  fees: DecimalString
+  taxes: DecimalString
+  net_cash_amount: DecimalString
+  split_ratio: DecimalString | null
+  notes: string | null
+  status: 'ACTIVE' | 'REVERSED'
+  reverses_transaction_id: string | null
+  created_at: string
+}
+
+export interface TransactionPage {
+  items: Transaction[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface TransactionResult {
+  transaction: Transaction
+  warnings: string[]
+}
+
+export interface TransactionInput {
+  txn_type: TransactionType
+  trade_date: string
+  symbol?: string
+  quantity?: string
+  price?: string
+  amount?: string
+  split_ratio?: string
+  fees?: string
+  taxes?: string
+  notes?: string
+}
+
+export interface Holding {
+  symbol: string
+  name: string
+  sector: string | null
+  quantity: DecimalString
+  average_cost: DecimalString
+  total_cost: DecimalString
+  realized_pnl: DecimalString
+  dividends: DecimalString
+  last_transaction_date: string | null
+  last_price: DecimalString | null
+  price_date: string | null
+  market_value: DecimalString | null
+  unrealized_pnl: DecimalString | null
+  unrealized_pct: DecimalString | null
+  weight: DecimalString | null
+}
+
+export interface PortfolioSummary {
+  portfolio_id: string
+  price_source: string
+  prices_synthetic: boolean
+  oldest_price_date: string | null
+  cash: DecimalString
+  net_contributions: DecimalString
+  invested_cost: DecimalString
+  market_value: DecimalString | null
+  total_value: DecimalString | null
+  unrealized_pnl: DecimalString | null
+  realized_pnl: DecimalString
+  dividends: DecimalString
+  fees_and_taxes: DecimalString
+  total_pnl: DecimalString | null
+  missing_prices: string[]
+  holdings: Holding[]
+  closed_positions: Holding[]
+}
+
+export interface ReconcileReport {
+  ok: boolean
+  cash_from_entries: DecimalString
+  cash_from_replay: DecimalString
+  holdings_checked: number
+  differences: string[]
+}

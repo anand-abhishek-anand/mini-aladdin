@@ -1,6 +1,16 @@
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
+import { session } from '../auth/session'
 import type { ErrorEnvelope } from '../types/api'
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Auth endpoints themselves must not trigger a refresh-and-retry. */
+    skipAuthRefresh?: boolean
+    /** Set on the one retry after a refresh, so a request is never retried twice. */
+    _retriedAfterRefresh?: boolean
+  }
+}
 
 /**
  * One configured HTTP client for the whole app.
@@ -74,7 +84,33 @@ export function toApiError(error: unknown): ApiError {
   return new ApiError({ message: 'Unexpected error', status: null, code: 'UNKNOWN' })
 }
 
+// Attach the in-memory access token to every request.
+apiClient.interceptors.request.use((config) => {
+  const token = session.accessToken()
+  if (token) config.headers.set('Authorization', `Bearer ${token}`)
+  return config
+})
+
+// The refresher lives in api/auth.ts (which imports this file); it registers itself here to
+// avoid a circular import.
+let refresher: (() => Promise<boolean>) | null = null
+export function setRefresher(fn: () => Promise<boolean>) {
+  refresher = fn
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: unknown) => Promise.reject(toApiError(error)),
+  async (error: unknown) => {
+    const config = error instanceof AxiosError ? (error.config as InternalAxiosRequestConfig) : null
+    const expired = error instanceof AxiosError && error.response?.status === 401
+    // An access token lives 15 minutes. When it expires mid-session, refresh once and
+    // replay the request, so the user never sees the expiry.
+    if (expired && config && !config.skipAuthRefresh && !config._retriedAfterRefresh && refresher) {
+      if (await refresher()) {
+        config._retriedAfterRefresh = true
+        return apiClient.request(config)
+      }
+    }
+    return Promise.reject(toApiError(error))
+  },
 )

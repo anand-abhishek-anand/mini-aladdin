@@ -60,6 +60,19 @@ class Settings(BaseSettings):
     # Used for JWT signing from Milestone 3 onwards. Validated now so production can never
     # start with the development placeholder.
     jwt_secret_key: SecretStr = SecretStr(_INSECURE_SECRET)
+    jwt_algorithm: str = Field(default="HS256", pattern="^HS(256|384|512)$")
+    jwt_issuer: str = "mini-aladdin"
+    # Short-lived access token: if stolen, it is useful for minutes, not days.
+    access_token_minutes: int = Field(default=15, ge=1, le=120)
+    # Long-lived refresh token, kept in an httpOnly cookie, rotated on every use.
+    refresh_token_days: int = Field(default=7, ge=1, le=90)
+    refresh_cookie_name: str = "ma_refresh"
+    password_min_length: int = Field(default=10, ge=8)
+
+    # --- Portfolio ledger (Milestone 3) ---------------------------------------------------
+    # A trade price this far from the stored close for that day triggers a warning
+    # (typo guard, e.g. 13415 instead of 1341.5). The trade is still recorded.
+    trade_price_warning_threshold: float = Field(default=0.10, gt=0, lt=1)
 
     # --- Market data (Milestone 2). Assumptions are configuration, not code. ---------------
     market_data_provider: str = Field(default="yfinance", pattern="^(yfinance|demo)$")
@@ -105,6 +118,8 @@ class Settings(BaseSettings):
         if self.environment is Environment.PRODUCTION:
             if self.jwt_secret_key.get_secret_value() == _INSECURE_SECRET:
                 raise ValueError("JWT_SECRET_KEY must be set to a strong secret in production")
+            if len(self.jwt_secret_key.get_secret_value()) < 32:
+                raise ValueError("JWT_SECRET_KEY must be at least 32 characters in production")
             if "*" in self.cors_origins:
                 raise ValueError("Wildcard CORS origins are not allowed in production")
         return self

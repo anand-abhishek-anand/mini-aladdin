@@ -14,7 +14,7 @@ from kombu.exceptions import OperationalError as BrokerError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_market_service
+from app.api.deps import get_current_user, get_market_service
 from app.core.cache import InMemoryCache
 from app.core.config import get_settings
 from app.core.database import get_db
@@ -22,13 +22,14 @@ from app.core.errors import DomainValidationError
 from app.engines.market_data.calendar import weekdays_between
 from app.main import create_app
 from app.models import AuditLog, DailyPrice
-from app.models.enums import SyncTrigger
+from app.models.enums import SyncTrigger, UserRole
 from app.providers.base import ProviderUnavailableError, SymbolNotFoundError
 from app.providers.demo_provider import DemoProvider
 from app.providers.registry import ProviderRegistry
 from app.services.instrument_service import register_instrument
 from app.services.market_data_service import MarketDataService
 from app.services.reference_data import seed_reference_data
+from tests.factories import make_user
 from tests.market_helpers import FIXED_NOW, FakeProvider, bars
 
 TODAY = date(2026, 12, 8)
@@ -78,6 +79,11 @@ def api(db_session: Session, market: MarketDataService) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db_session
     app.dependency_overrides[get_market_service] = lambda: market
     app.dependency_overrides[get_settings] = lambda: market.settings
+    # Market data needs a signed-in user; these tests are about market data, not auth, so an
+    # ADMIN is injected directly (auth itself is tested in test_auth_api.py).
+    admin = make_user(market.session, email="admin@example.com")
+    admin.role = UserRole.ADMIN
+    app.dependency_overrides[get_current_user] = lambda: admin
     with TestClient(app) as client:
         yield client
 

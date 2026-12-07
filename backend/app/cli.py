@@ -3,6 +3,7 @@
 python -m app.cli seed-reference
 python -m app.cli sync RELIANCE.NS --provider demo --start 2024-01-01
 python -m app.cli sync-all --provider yfinance
+python -m app.cli set-role you@example.com ADMIN
 """
 
 from __future__ import annotations
@@ -12,13 +13,18 @@ import json
 from dataclasses import asdict
 from datetime import date
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from app.core.cache import get_cache
 from app.core.config import get_settings
 from app.core.database import get_session_factory
 from app.core.errors import AppError
 from app.core.logging import configure_logging
-from app.models.enums import SyncTrigger
+from app.models import User
+from app.models.enums import SyncTrigger, UserRole
 from app.providers.registry import get_provider_registry
+from app.services.auth_service import normalise_email
 from app.services.market_data_service import MarketDataService
 from app.services.reference_data import seed_reference_data
 
@@ -34,6 +40,9 @@ def main(argv: list[str] | None = None) -> int:
     sync.add_argument("--end", type=date.fromisoformat)
     sync_all = commands.add_parser("sync-all", help="Sync every active instrument")
     sync_all.add_argument("--provider")
+    role = commands.add_parser("set-role", help="Change a registered user's role")
+    role.add_argument("email")
+    role.add_argument("role", choices=[r.value for r in UserRole])
     args = parser.parse_args(argv)
 
     settings = get_settings()
@@ -42,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "seed-reference":
             print(json.dumps(asdict(seed_reference_data(session))))
             return 0
+        if args.command == "set-role":
+            return set_role(session, args.email, UserRole(args.role))
         service = MarketDataService(
             session, registry=get_provider_registry(), cache=get_cache(), settings=settings
         )
@@ -60,6 +71,18 @@ def main(argv: list[str] | None = None) -> int:
         except AppError as exc:
             print(f"error {exc.code}: {exc.message}")
             return 1
+    return 0
+
+
+def set_role(session: Session, email: str, role: UserRole) -> int:
+    """Roles are changed from the server, never through the public API."""
+    user = session.scalar(select(User).where(User.email == normalise_email(email)))
+    if user is None:
+        print(f"error: no user {email!r}. Register in the web app first.")
+        return 1
+    user.role = role
+    session.commit()
+    print(f"{user.email} is now {role.value}")
     return 0
 
 

@@ -11,7 +11,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import DbSession, MarketService
+from app.api.deps import CurrentUser, DbSession, MarketService
 from app.api.v1.converters import freshness_out, sync_run_out
 from app.models.enums import Exchange, InstrumentType
 from app.repositories import market_repository as repo
@@ -123,10 +123,16 @@ def prices(
     response_model=SyncRunOut,
     summary="Fetch, validate and store prices from a provider (synchronous)",
 )
-def sync(symbol: str, market: MarketService, body: SyncRequest | None = None) -> SyncRunOut:
+def sync(
+    symbol: str, market: MarketService, user: CurrentUser, body: SyncRequest | None = None
+) -> SyncRunOut:
     request = body or SyncRequest()
     run = market.sync_instrument(
-        symbol, provider_name=request.provider, start=request.start, end=request.end
+        symbol,
+        provider_name=request.provider,
+        start=request.start,
+        end=request.end,
+        user_id=user.id,
     )
     return sync_run_out(run, symbol.upper())
 

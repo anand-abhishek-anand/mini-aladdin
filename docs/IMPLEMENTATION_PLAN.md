@@ -54,7 +54,17 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] API: search, register, prices, sync, data status, providers, benchmarks, jobs
   - [x] Market data page: search, price/volume chart, range & basis toggles, quality panel, sync
   - [x] Teaching note 02
-- [ ] M3 Portfolio, ledger, authentication
+- [x] **M3 Portfolio, ledger, authentication**
+  - [x] Register / login, Argon2id, JWT access token (15 min) + rotating httpOnly refresh cookie
+  - [x] Refresh-token reuse detection, logout, ADMIN role (`set-role` CLI), audit of auth events
+  - [x] Every market and portfolio endpoint requires sign-in; other users' portfolios → 404
+  - [x] Pure ledger engine: average cost, realized/unrealized P&L, dividends (TDS), splits
+  - [x] Whole-ledger validation on every write (back-dated entries, reversals); row lock per portfolio
+  - [x] Reversals (never delete), itemised cash ledger, holdings projection, reconcile endpoint
+  - [x] Trade-price typo warning against the stored close
+  - [x] Web app: sign-in/register, portfolio list, portfolio page (summary, holdings, ledger, form)
+  - [x] Teaching note 03
+  - [ ] Deferred: automatic Indian charges calculator (brokerage, STT, stamp duty, GST); fees are entered per trade for now
 - [ ] M4 Valuation and analytics
 - [ ] M5 Risk engine
 - [ ] M6 ML pipeline + MLflow

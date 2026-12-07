@@ -1,11 +1,20 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
 
+import { LoginPage, RegisterPage } from './auth/AuthPages'
+import { RequireAuth } from './auth/RequireAuth'
 import { SystemStatusPage } from './features/system/SystemStatusPage'
 import { AppLayout } from './layouts/AppLayout'
 import { NotFoundPage } from './pages/NotFoundPage'
 
+// Lazy: the charting library is only downloaded when someone opens market data.
 const loadMarketPage = async () => ({
   Component: (await import('./features/market/MarketDataPage')).MarketDataPage,
+})
+const loadPortfolios = async () => ({
+  Component: (await import('./features/portfolio/PortfoliosPage')).PortfoliosPage,
+})
+const loadPortfolio = async () => ({
+  Component: (await import('./features/portfolio/PortfolioPage')).PortfolioPage,
 })
 
 export const routes: RouteObject[] = [
@@ -13,10 +22,20 @@ export const routes: RouteObject[] = [
     path: '/',
     element: <AppLayout />,
     children: [
+      // Public
       { index: true, element: <SystemStatusPage /> },
-      // Lazy: the charting library is only downloaded when someone opens market data.
-      { path: 'market', lazy: loadMarketPage },
-      { path: 'market/:symbol', lazy: loadMarketPage },
+      { path: 'login', element: <LoginPage /> },
+      { path: 'register', element: <RegisterPage /> },
+      // Signed-in only
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: 'market', lazy: loadMarketPage },
+          { path: 'market/:symbol', lazy: loadMarketPage },
+          { path: 'portfolios', lazy: loadPortfolios },
+          { path: 'portfolios/:portfolioId', lazy: loadPortfolio },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

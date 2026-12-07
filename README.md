@@ -65,6 +65,28 @@ npm run dev
 | http://127.0.0.1:8000/docs | Swagger UI (interactive API docs) |
 | http://127.0.0.1:8000/api/v1/health/ready | Readiness (DB + migration revision) |
 
+## Accounts and portfolios (Milestone 3)
+
+Open the web app, **Create an account**, then create a portfolio and record a deposit followed by
+trades. Everything except the health check needs a signed-in user.
+
+* Holdings, cash and P&L are **replayed from the transaction ledger** (weighted-average cost).
+  Entries are never edited or deleted: use **Reverse** to cancel one.
+* Market value uses the latest stored close. Sync the instrument under *Market data* first;
+  without a price the app shows "—" rather than guessing.
+* "Sync all" (queued) needs the ADMIN role. Promote your account once from `backend/`:
+
+```powershell
+python -m app.cli set-role you@example.com ADMIN
+```
+
+In Docker: `docker compose exec backend python -m app.cli set-role you@example.com ADMIN`.
+
+Swagger: call `POST /api/v1/auth/login`, copy `access_token`, click **Authorize**, paste it.
+Portfolio endpoints: `GET/POST /api/v1/portfolios`, `GET /api/v1/portfolios/{id}/summary`,
+`GET/POST /api/v1/portfolios/{id}/transactions`,
+`POST /api/v1/portfolios/{id}/transactions/{txn_id}/reverse`, `GET /api/v1/portfolios/{id}/reconcile`.
+
 ## Market data (Milestone 2)
 
 Prices are **end-of-day** from Yahoo Finance via `yfinance` (unofficial, delayed, not licensed for
@@ -122,6 +144,8 @@ npm test ; npm run lint ; npm run typecheck ; npm run build
 | Port 5432 already in use | Set `POSTGRES_PORT=5433` and update both URLs in `.env` |
 | `error during connect` / `docker` commands hang | Docker Desktop is not running (it does not always start after a reboot). Start it and wait for "Engine running" |
 | Sync fails with `RATE_LIMITED` or `PROVIDER_UNAVAILABLE` | Yahoo is throttling or down. Existing data is kept; retry later, or use `--provider demo` (labelled synthetic) |
+| Signed out after every page reload | The refresh cookie is not reaching `/api/v1/auth`. Open the app through the Vite dev server (5173) or nginx (3000), not a different origin, so the cookie is same-site |
+| `ADMIN_REQUIRED` (403) on "sync all" | Promote your account: `python -m app.cli set-role you@example.com ADMIN`. It applies to the next request (the role is read from the database each time) |
 | `QUEUE_UNAVAILABLE` (503) on "sync all" | `REDIS_URL` is empty or Redis isn't running: `docker compose up -d redis` |
 | Instrument shows *Delayed* right after a sync | Normal before ~18:00 IST, or when Yahoo published an incomplete last bar (rejected by validation, re-fetched next sync) |
 

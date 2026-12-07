@@ -15,3 +15,6 @@ yfinance==1.8.0             # Yahoo Finance adapter (unofficial data source)
 tzdata==2026.6              # IANA time zones (Asia/Kolkata) on Windows / slim images
 redis==8.2.0                # cache client
 celery[redis]==5.7.0        # background jobs + daily schedule (beat)
+# --- Milestone 3: authentication ---
+PyJWT==2.15.1               # JSON Web Tokens (access tokens, HS256)
+email-validator==2.4.0      # EmailStr validation in Pydantic schemas

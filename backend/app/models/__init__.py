@@ -2,6 +2,7 @@
 
 from app.models.analytics import MLModel, OptimizationResult, PortfolioSnapshot, RiskAnalysisResult
 from app.models.audit import AuditLog
+from app.models.auth import RefreshToken
 from app.models.base import Base
 from app.models.market import Benchmark, DailyPrice, DataSyncRun, Instrument
 from app.models.portfolio import CashLedgerEntry, Holding, Portfolio, Transaction
@@ -20,6 +21,7 @@ __all__ = [
     "OptimizationResult",
     "Portfolio",
     "PortfolioSnapshot",
+    "RefreshToken",
     "RiskAnalysisResult",
     "Transaction",
     "User",

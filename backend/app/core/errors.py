@@ -30,6 +30,7 @@ class AppError(Exception):
 
     status_code: int = status.HTTP_400_BAD_REQUEST
     code: str = "APP_ERROR"
+    headers: dict[str, str] | None = None
 
     def __init__(
         self,
@@ -70,8 +71,22 @@ class InsufficientDataError(AppError):
 
 
 class AuthenticationError(AppError):
+    """Missing, expired or invalid credentials. The client should (re-)authenticate."""
+
     status_code = status.HTTP_401_UNAUTHORIZED
     code = "NOT_AUTHENTICATED"
+    headers = {"WWW-Authenticate": "Bearer"}  # noqa: RUF012 (constant, never mutated)
+
+
+class ForbiddenError(AppError):
+    """Authenticated, but the role does not allow this action.
+
+    Not used for other users' resources: those return 404, so an attacker cannot even learn
+    that a portfolio id exists.
+    """
+
+    status_code = status.HTTP_403_FORBIDDEN
+    code = "FORBIDDEN"
 
 
 class ExternalServiceError(AppError):
@@ -103,7 +118,9 @@ async def _app_error_handler(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)
     logger.info("app error %s: %s", exc.code, exc.message)
     return JSONResponse(
-        _error_body(exc.code, exc.message, exc.details), status_code=exc.status_code
+        _error_body(exc.code, exc.message, exc.details),
+        status_code=exc.status_code,
+        headers=exc.headers,
     )
 
 

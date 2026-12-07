@@ -93,6 +93,10 @@ class Transaction(TimestampMixin, Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    # Global insertion order. Replay sorts by (trade_date, sequence): same-day transactions
+    # apply in the order they were entered. UUIDs and timestamps cannot give that order
+    # (now() is identical for every row written in one database transaction).
+    sequence: Mapped[int] = mapped_column(BigInteger, Identity(), unique=True)
     portfolio_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("portfolios.id", ondelete="RESTRICT")
     )

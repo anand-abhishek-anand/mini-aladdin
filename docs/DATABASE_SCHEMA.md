@@ -189,6 +189,8 @@ state, never a delete, because the ledger must survive.
 * `net_cash_amount` is the **signed** cash impact (BUY: −(qty×price + fees + taxes)).
 * `status`: `ACTIVE` \| `REVERSED`. A correction creates a new row with `reverses_transaction_id`
   pointing at the original; rows are never updated in place (except the `status` flag) or deleted.
+* `sequence` (identity, unique) is the global insertion order. Replay sorts by
+  `(trade_date, sequence)`, so same-day entries apply in the order they were recorded.
 * Index `(portfolio_id, trade_date)` for ledger replay.
 
 ### `cash_ledger_entries`
@@ -214,11 +216,18 @@ Metadata for trained models: unique `(name, version)`, MLflow run id / model URI
 training window, metrics, `status` (`TRAINED` → `VALIDATED` → `DEPLOYED` → `RETIRED`). A
 `ml_predictions` table is added in Phase 6.
 
+### `refresh_tokens` (Milestone 3)
+One row per issued refresh token: `user_id`, `family_id` (one login session), `token_hash`
+(SHA-256, unique; the raw token is never stored), `expires_at`, `revoked_at`, `replaced_by_id`
+(rotation chain), `user_agent`, `ip_address`. Presenting a revoked token revokes its whole family
+(reuse detection).
+
 ### `audit_logs`
 Append-only: who (`user_id`), what (`action`, `entity_type`, `entity_id`), details (JSONB),
 `request_id`, `ip_address`, when. Indexed by `(entity_type, entity_id)` and `(user_id, created_at)`.
 
 ### Added in later phases
-`charge_schedules` (brokerage/STT/GST/stamp duty with effective dates, Phase 3),
-`data_sync_runs` (Phase 2), `ml_predictions` (Phase 6), `documents` / `document_chunks` with
-pgvector (Phase 10), `refresh_tokens` (Phase 14).
+`data_sync_runs` (Milestone 2) and `refresh_tokens` (Milestone 3) are now in place.
+Still to come: `charge_schedules` (brokerage/STT/GST/stamp duty with effective dates; deferred
+from Milestone 3, where fees and taxes are entered per trade), `ml_predictions` (Phase 6),
+`documents` / `document_chunks` with pgvector (Phase 10).
