@@ -16,6 +16,9 @@ const loadPortfolios = async () => ({
 const loadPortfolio = async () => ({
   Component: (await import('./features/portfolio/PortfolioPage')).PortfolioPage,
 })
+const loadPerformance = async () => ({
+  Component: (await import('./features/analytics/PerformancePage')).PerformancePage,
+})
 
 export const routes: RouteObject[] = [
   {
@@ -34,6 +37,7 @@ export const routes: RouteObject[] = [
           { path: 'market/:symbol', lazy: loadMarketPage },
           { path: 'portfolios', lazy: loadPortfolios },
           { path: 'portfolios/:portfolioId', lazy: loadPortfolio },
+          { path: 'portfolios/:portfolioId/performance', lazy: loadPerformance },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

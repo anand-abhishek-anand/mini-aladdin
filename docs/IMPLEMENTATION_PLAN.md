@@ -65,7 +65,17 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] Web app: sign-in/register, portfolio list, portfolio page (summary, holdings, ledger, form)
   - [x] Teaching note 03
   - [ ] Deferred: automatic Indian charges calculator (brokerage, STT, stamp duty, GST); fees are entered per trade for now
-- [ ] M4 Valuation and analytics
+- [x] **M4 Valuation and analytics**
+  - [x] Daily valuation engine: ledger replay per trading day, stale-price limit, never-guessed gaps, split-consistent units
+  - [x] TWR (end-of-day flows; start-of-day on the first day and for flows larger than the portfolio), MWRR (XIRR by bisection)
+  - [x] Simple/log/cumulative/monthly/annual returns, CAGR (≥ 1 year only), volatility, downside deviation
+  - [x] Sharpe, Sortino, Calmar, max/average drawdown, beta, alpha, Jensen's alpha, tracking error, information and Treynor ratios
+  - [x] Rolling volatility and Sharpe, correlation and covariance matrices, contribution by holding, allocation
+  - [x] Configurable risk-free rate and annualisation; every unavailable metric returns its reason
+  - [x] Valuation snapshots (projection) rebuilt on demand and nightly after the price sync
+  - [x] Performance page: metric tiles, growth vs benchmark, value vs contributions, drawdown, rolling risk, tables, correlation heatmap
+  - [x] Teaching note 04
+  - [ ] Deferred: Brinson-style attribution (needs benchmark constituent weights), total-return benchmark indices, corporate actions beyond splits (demergers)
 - [ ] M5 Risk engine
 - [ ] M6 ML pipeline + MLflow
 - [ ] M7 Explainability

@@ -25,7 +25,7 @@ celery_app = Celery(
     "mini_aladdin",
     broker=settings.redis_url or "memory://",
     backend=settings.redis_url or "cache+memory://",
-    include=["app.tasks.market_tasks"],
+    include=["app.tasks.market_tasks", "app.tasks.portfolio_tasks"],
 )
 celery_app.conf.update(
     timezone="Asia/Kolkata",

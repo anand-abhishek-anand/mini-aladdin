@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { PriceChart, type PriceBasis } from '../../charts/PriceChart'
 import { Card } from '../../components/Card'
+import { Segmented } from '../../components/Segmented'
 import { GLOSSARY, Term } from '../../components/Term'
 import type { PriceBar, Provider } from '../../types/api'
 import {
@@ -27,36 +28,6 @@ const RANGES = [
 type RangeKey = (typeof RANGES)[number]['key']
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
-
-function Segmented<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string
-  options: readonly { key: T; label: string }[]
-  value: T
-  onChange: (value: T) => void
-}) {
-  return (
-    <div role="group" aria-label={label} className="inline-flex rounded-lg bg-slate-100 p-0.5">
-      {options.map((option) => (
-        <button
-          key={option.key}
-          type="button"
-          aria-pressed={value === option.key}
-          onClick={() => onChange(option.key)}
-          className={`rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none ${
-            value === option.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 function SourceBanner({ provider }: { provider: Provider }) {
   if (provider.is_synthetic) {

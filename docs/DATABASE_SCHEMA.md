@@ -205,7 +205,10 @@ portfolio engine: quantity, weighted average cost, total cost, realized P&L.
 ### `portfolio_snapshots`
 End-of-day valuation, unique `(portfolio_id, snapshot_date)`. `net_external_flow` (deposits −
 withdrawals that day) is stored because time-weighted return must remove the effect of investor
-cash flows. `is_complete=false` when a price was missing that day.
+cash flows. `is_complete=false` when a price was missing that day (`details.missing` lists the
+symbols; values then include only the priced holdings). Milestone 4: a **projection** rebuilt
+whole from ledger + prices (`POST .../analytics/snapshots`, and nightly after the price sync).
+Analytics read the ledger and prices directly, so a stale snapshot can never skew a metric.
 
 ### `risk_analysis_results`, `optimization_results`
 Immutable records of each run: method, parameters, data window, result, assumptions and limitations

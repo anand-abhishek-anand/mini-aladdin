@@ -398,7 +398,17 @@ export function PortfolioPage() {
             basis · {p.base_currency}
           </p>
         </div>
-        {p.transaction_count > 0 && <ReconcileBadge portfolioId={p.id} />}
+        {p.transaction_count > 0 && (
+          <div className="flex flex-wrap items-center gap-3">
+            <ReconcileBadge portfolioId={p.id} />
+            <Link
+              to={`/portfolios/${p.id}/performance`}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+            >
+              Performance &amp; analytics →
+            </Link>
+          </div>
+        )}
       </header>
 
       {summary.isError && (

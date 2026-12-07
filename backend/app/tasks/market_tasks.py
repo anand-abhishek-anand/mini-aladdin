@@ -26,6 +26,11 @@ def run_sync_all(session: Session, provider: str | None, trigger: SyncTrigger) -
 def sync_all_task(
     provider: str | None = None, trigger: str = SyncTrigger.SCHEDULED.value
 ) -> dict[str, Any]:
-    """Beat calls this with no arguments (a scheduled run); the API passes trigger=MANUAL."""
+    """Beat calls this with no arguments (a scheduled run); the API passes trigger=MANUAL.
+
+    Fresh prices change every portfolio's valuation, so the snapshot rebuild is queued next.
+    """
     with get_session_factory()() as session:
-        return run_sync_all(session, provider, SyncTrigger(trigger))
+        result = run_sync_all(session, provider, SyncTrigger(trigger))
+    celery_app.send_task("portfolio.snapshot_all", kwargs={"provider": provider})
+    return result

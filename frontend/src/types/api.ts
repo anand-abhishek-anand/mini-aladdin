@@ -296,3 +296,109 @@ export interface ReconcileReport {
   holdings_checked: number
   differences: string[]
 }
+
+// --- Milestone 4: analytics -----------------------------------------------------------
+// Statistics (returns, ratios) are JSON numbers; money stays a decimal string.
+
+export interface Metric {
+  key: string
+  label: string
+  value: number | null
+  kind: 'percent' | 'ratio'
+  annualised: boolean
+  unavailable_reason: string | null
+  description: string
+}
+
+export interface SeriesPoint {
+  date: string
+  total_value: DecimalString | null
+  cash: DecimalString
+  market_value: DecimalString | null
+  net_contributions: DecimalString
+  external_flow: DecimalString
+  daily_return: number | null
+  log_return: number | null
+  cumulative_return: number | null
+  benchmark_cumulative_return: number | null
+  drawdown: number | null
+  rolling_volatility: number | null
+  rolling_sharpe: number | null
+  is_complete: boolean
+}
+
+export interface PeriodReturn {
+  period: string
+  start: string
+  end: string
+  portfolio: number
+  benchmark: number | null
+  observations: number
+  partial: boolean
+}
+
+export interface Contribution {
+  symbol: string
+  name: string
+  sector: string | null
+  pnl: DecimalString
+  contribution: number
+}
+
+export interface AllocationSlice {
+  label: string
+  value: DecimalString
+  weight: number
+}
+
+export interface PerformanceReport {
+  portfolio_id: string
+  price_source: string
+  prices_synthetic: boolean
+  benchmark_code: string | null
+  benchmark_name: string | null
+  start: string
+  end: string
+  observations: number
+  start_value: DecimalString
+  end_value: DecimalString | null
+  net_external_flows: DecimalString
+  investment_gain: DecimalString | null
+  metrics: Metric[]
+  max_drawdown: { depth: number; peak: string | null; trough: string; recovered: string | null } | null
+  series: SeriesPoint[]
+  monthly_returns: PeriodReturn[]
+  annual_returns: PeriodReturn[]
+  contributions: Contribution[]
+  contribution_residual: number | null
+  allocation: {
+    as_of: string
+    by_asset_class: AllocationSlice[]
+    by_sector: AllocationSlice[]
+    by_holding: AllocationSlice[]
+  } | null
+  warnings: string[]
+  assumptions: {
+    risk_free_rate_annual: number
+    periods_per_year: number
+    min_observations: number
+    rolling_window: number
+    max_stale_days: number
+    calendar: string
+    notes: string[]
+  }
+}
+
+export interface CorrelationReport {
+  portfolio_id: string
+  price_source: string
+  symbols: string[]
+  start: string | null
+  end: string | null
+  observations: number
+  correlation: number[][]
+  covariance: number[][]
+  volatility: number[]
+  excluded: string[]
+  notes: string[]
+}

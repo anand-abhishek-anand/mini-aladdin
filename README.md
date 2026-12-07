@@ -87,6 +87,31 @@ Portfolio endpoints: `GET/POST /api/v1/portfolios`, `GET /api/v1/portfolios/{id}
 `GET/POST /api/v1/portfolios/{id}/transactions`,
 `POST /api/v1/portfolios/{id}/transactions/{txn_id}/reverse`, `GET /api/v1/portfolios/{id}/reconcile`.
 
+## Performance and analytics (Milestone 4)
+
+On a portfolio page, open **Performance & analytics**. The ledger is replayed one trading day at
+a time (NIFTY 50 trading days) and marked at the stored closes, giving a daily value series.
+From it the page shows:
+
+* **Returns**: time-weighted (TWR, removes deposits/withdrawals), money-weighted (XIRR), CAGR
+  (only for windows of a year or more), monthly and yearly returns vs the benchmark.
+* **Risk**: volatility, downside deviation, Sharpe, Sortino, Calmar, maximum and average
+  drawdown, rolling volatility and Sharpe (63 days).
+* **Versus the benchmark**: beta, alpha, Jensen's alpha, tracking error, information and Treynor
+  ratios.
+* **Portfolio analysis**: per-holding contribution, asset class / sector / holding allocation,
+  correlation matrix of current holdings.
+
+A statistic that needs more history than exists shows "—" and the reason; it is never estimated.
+Sync the benchmark and every holding under *Market data* first. Assumptions are settings
+(`RISK_FREE_RATE_ANNUAL=0.065`, `TRADING_DAYS_PER_YEAR=252`, `ANALYTICS_MIN_OBSERVATIONS=20`, see
+`.env.example`); the risk-free rate can also be changed per request on the page.
+
+Endpoints: `GET /api/v1/portfolios/{id}/analytics/performance?start=&end=&risk_free_rate=`,
+`GET /api/v1/portfolios/{id}/analytics/correlation`, `POST /api/v1/portfolios/{id}/analytics/snapshots`
+(rebuilds the stored daily valuation; the worker also does this for every portfolio after the
+nightly price sync).
+
 ## Market data (Milestone 2)
 
 Prices are **end-of-day** from Yahoo Finance via `yfinance` (unofficial, delayed, not licensed for

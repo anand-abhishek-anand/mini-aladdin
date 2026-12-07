@@ -74,6 +74,17 @@ class Settings(BaseSettings):
     # (typo guard, e.g. 13415 instead of 1341.5). The trade is still recorded.
     trade_price_warning_threshold: float = Field(default=0.10, gt=0, lt=1)
 
+    # --- Analytics (Milestone 4). Documented assumptions, overridable per request. ----------
+    # Annual risk-free rate for Sharpe/Sortino/Treynor/alpha. India: the 91-day T-bill yield
+    # (RBI auction results) is the usual proxy. Update it when rates move.
+    risk_free_rate_annual: float = Field(default=0.065, ge=-0.05, le=0.5)
+    trading_days_per_year: int = Field(default=252, ge=200, le=366)
+    # Fewer return observations than this → the statistic is reported as unavailable.
+    analytics_min_observations: int = Field(default=20, ge=2)
+    analytics_rolling_window: int = Field(default=63, ge=5, le=504)  # ~3 months
+    # A position may be marked with a close at most this many trading days old.
+    valuation_max_stale_days: int = Field(default=5, ge=0, le=30)
+
     # --- Market data (Milestone 2). Assumptions are configuration, not code. ---------------
     market_data_provider: str = Field(default="yfinance", pattern="^(yfinance|demo)$")
     market_data_default_history_years: int = Field(default=5, ge=1, le=30)
