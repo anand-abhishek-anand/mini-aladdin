@@ -402,3 +402,215 @@ export interface CorrelationReport {
   excluded: string[]
   notes: string[]
 }
+
+// --- Risk (Milestone 5) ----------------------------------------------------------------------
+// Money fields are strings (Decimal); statistics are numbers. VaR/CVaR are positive losses.
+
+export type RiskMethod = 'historical' | 'parametric' | 'monte_carlo'
+
+export interface VaRRequest {
+  confidence_levels?: number[]
+  horizon_days?: number
+  lookback_days?: number | null
+  simulations?: number | null
+  seed?: number | null
+  distribution?: 'normal' | 'student_t'
+  degrees_of_freedom?: number
+  include_mean?: boolean
+}
+
+export interface VaREstimate {
+  confidence: number
+  var: number
+  var_amount: string
+  cvar: number
+  cvar_amount: string
+  tail_count: number
+  sampling_band_amount: string | null
+  statement: string
+}
+
+export interface HistogramBin {
+  start: number
+  end: number
+  count: number
+}
+
+export interface MethodResult {
+  run_id: string
+  method: RiskMethod
+  model: string
+  observations: number
+  estimates: VaREstimate[]
+  worst_loss_in_sample: number | null
+  distribution: HistogramBin[]
+  parameters: Record<string, unknown>
+  assumptions: string[]
+  limitations: string[]
+}
+
+export interface AssetRisk {
+  instrument_id: number
+  symbol: string
+  name: string
+  sector: string | null
+  market_value: string
+  weight: number
+  volatility: number
+  beta: number | null
+  marginal_contribution: number
+  risk_share: number
+  component_var_amount: string
+  standalone_var_amount: string
+  observations: number
+}
+
+export interface RiskDecomposition {
+  run_id: string
+  confidence: number
+  volatility: number
+  daily_sigma: number
+  diversification_ratio: number
+  diversified_var_amount: string
+  undiversified_var_amount: string
+  average_correlation: number | null
+  assets: AssetRisk[]
+  concentration: {
+    hhi: number
+    effective_holdings: number
+    top_holding_weight: number
+    top_five_weight: number
+    sector_weights: Record<string, number>
+    sector_hhi: number
+    flags: string[]
+  }
+  downside: {
+    semi_deviation: number
+    worst_day: number
+    worst_day_date: string
+    worst_window: number
+    worst_window_end: string
+    share_of_down_days: number
+  }
+  assumptions: string[]
+  limitations: string[]
+}
+
+export interface RiskReport {
+  portfolio_id: string
+  run_group: string
+  created_at: string
+  price_source: string
+  prices_synthetic: boolean
+  as_of: string
+  total_value: string
+  cash: string
+  invested_value: string
+  data_start: string
+  data_end: string
+  observations: number
+  horizon_days: number
+  lookback_days: number
+  confidence_levels: number[]
+  methods: MethodResult[]
+  decomposition: RiskDecomposition
+  warnings: string[]
+  notes: string[]
+}
+
+export type ScenarioKind = 'price' | 'historical' | 'risk_model'
+
+export interface Scenario {
+  key: string
+  name: string
+  description: string
+  kind: ScenarioKind
+  market_shock: number | null
+  sector_shocks: Record<string, number>
+  symbol_shocks: Record<string, number>
+  beta_scaled: boolean
+  illustrative: boolean
+}
+
+export interface ScenarioLibrary {
+  scenarios: Scenario[]
+  sectors: string[]
+  symbols: string[]
+  all_sectors: string[]
+}
+
+export interface CustomScenarioInput {
+  name: string
+  description?: string
+  market_shock?: number | null
+  sector_shocks?: Record<string, number>
+  symbol_shocks?: Record<string, number>
+  beta_scaled?: boolean
+}
+
+export interface StressRequest {
+  scenario_keys?: string[]
+  custom?: CustomScenarioInput[]
+  horizon_days?: number
+}
+
+export interface StressLine {
+  symbol: string
+  sector: string | null
+  value_before: string
+  shock: number
+  rule: string
+  pnl: string
+  value_after: string
+}
+
+export interface StressResult {
+  scenario: Scenario
+  total_value_before: string
+  pnl: string
+  pnl_pct: number
+  total_value_after: string
+  lines: StressLine[]
+  notes: string[]
+}
+
+export interface ModelStress {
+  key: string
+  name: string
+  description: string
+  confidence: number
+  horizon_days: number
+  base_var_amount: string
+  stressed_var_amount: string
+  change_pct: number
+}
+
+export interface StressReport {
+  run_id: string
+  portfolio_id: string
+  created_at: string
+  price_source: string
+  prices_synthetic: boolean
+  as_of: string
+  total_value: string
+  cash: string
+  results: StressResult[]
+  risk_model_stresses: ModelStress[]
+  unavailable: string[]
+  warnings: string[]
+  assumptions: string[]
+  limitations: string[]
+}
+
+export interface RiskRunSummary {
+  id: string
+  analysis_type:
+    'HISTORICAL_VAR' | 'PARAMETRIC_VAR' | 'MONTE_CARLO_VAR' | 'STRESS_TEST' | 'RISK_DECOMPOSITION'
+  model: string
+  confidence_level: number | null
+  horizon_days: number | null
+  data_start: string | null
+  data_end: string | null
+  created_at: string
+  headline: string
+}

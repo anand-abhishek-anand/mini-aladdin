@@ -214,6 +214,13 @@ Analytics read the ledger and prices directly, so a stale snapshot can never ske
 Immutable records of each run: method, parameters, data window, result, assumptions and limitations
 (JSONB). This makes every number on a report reproducible.
 
+Milestone 5: a VaR run writes four `risk_analysis_results` rows sharing `parameters.run_group`:
+`HISTORICAL_VAR`, `PARAMETRIC_VAR`, `MONTE_CARLO_VAR` (each with its estimates at every confidence
+level; `confidence_level` is NULL when several were requested) and `RISK_DECOMPOSITION`, whose
+`result` holds the full report as returned by the API (`GET .../risk/var/latest` reads it back).
+A stress run writes one `STRESS_TEST` row. `parameters.headline` is the one-line summary shown in
+the run history; Monte Carlo seeds are stored in `parameters.seed`.
+
 ### `ml_models`
 Metadata for trained models: unique `(name, version)`, MLflow run id / model URI, feature list,
 training window, metrics, `status` (`TRAINED` → `VALIDATED` → `DEPLOYED` → `RETIRED`). A

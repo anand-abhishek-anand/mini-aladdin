@@ -96,16 +96,16 @@ sequenceDiagram
     participant Repo as Repositories
     participant E as Risk engine (pure)
     participant DB as PostgreSQL
-    U->>R: POST /api/v1/portfolios/{id}/risk/var {method, confidence, horizon}
+    U->>R: POST /api/v1/portfolios/{id}/risk/var {confidence_levels, horizon_days, seed...}
     R->>R: validate JWT + Pydantic body
-    R->>S: run_var(user, portfolio_id, params)
-    S->>Repo: get_portfolio(id, owner=user) [authorization check]
-    S->>Repo: load holdings + price history
+    R->>S: value_at_risk(portfolio_id, VaRRequest)
+    S->>Repo: get_owned_portfolio(id, user) [authorization check]
+    S->>Repo: ledger + closes (valuation) and adjusted closes (returns)
     Repo->>DB: SQL
-    S->>E: historical_var(returns, weights, 0.95, 1d)
-    E-->>S: VaRResult(value, assumptions, limitations)
-    S->>Repo: save risk_analysis_result + audit_log (one transaction)
-    S-->>R: RiskResultSchema
+    S->>E: historical / parametric / Monte Carlo VaR, decomposition
+    E-->>S: VaRResult per model and confidence, Decomposition
+    S->>Repo: save risk_analysis_results rows + audit_log (one transaction)
+    S-->>R: RiskReport (model, window, assumptions, limitations per result)
     R-->>U: 200 JSON
 ```
 

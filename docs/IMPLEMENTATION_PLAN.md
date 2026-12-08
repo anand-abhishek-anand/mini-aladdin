@@ -76,7 +76,16 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] Performance page: metric tiles, growth vs benchmark, value vs contributions, drawdown, rolling risk, tables, correlation heatmap
   - [x] Teaching note 04
   - [ ] Deferred: Brinson-style attribution (needs benchmark constituent weights), total-return benchmark indices, corporate actions beyond splits (demergers)
-- [ ] M5 Risk engine
+- [x] **M5 Risk engine**
+  - [x] Historical, parametric (normal) and Monte Carlo (normal / Student-t, stored seed) VaR and CVaR at 90/95/99%, 1–20-day horizons
+  - [x] Holdings lacking history refuse the run and are named (never silently dropped); complete rows only
+  - [x] Euler risk decomposition (component and marginal contributions, component VaR), diversification ratio, average correlation
+  - [x] Concentration (HHI, effective holdings, top-1/top-5, sector weights and flags), downside semi-deviation, worst day/window
+  - [x] Stress library: market −10/−20% (beta-scaled), IT and financials −15%, largest holding −25%, rates ±100 bp (illustrative), worst historical window, volatility ×2, correlations → 1; custom scenarios (market/sector/stock)
+  - [x] Every run stored in `risk_analysis_results` with model, parameters, data window, assumptions and limitations; audit log; CSV/JSON export
+  - [x] Risk page: settings, VaR/CVaR table, outcome histogram with VaR/CVaR markers, model cards, decomposition, stress tests, run history
+  - [x] Teaching note 05
+  - [ ] Deferred: VaR backtesting (Kupiec), EWMA/GARCH volatility (M6), Cornish-Fisher VaR
 - [ ] M6 ML pipeline + MLflow
 - [ ] M7 Explainability
 - [ ] M8 Optimisation

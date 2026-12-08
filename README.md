@@ -9,7 +9,7 @@ in one integrated prototype.
 > Inspired by the *categories* of capability in institutional platforms. No proprietary code,
 > branding or interfaces are used.
 
-**Status:** Milestone 1 (foundation) complete. See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Status:** Milestones 1–5 complete (foundation, market data, portfolios, analytics, risk). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
 
@@ -111,6 +111,29 @@ Endpoints: `GET /api/v1/portfolios/{id}/analytics/performance?start=&end=&risk_f
 `GET /api/v1/portfolios/{id}/analytics/correlation`, `POST /api/v1/portfolios/{id}/analytics/snapshots`
 (rebuilds the stored daily valuation; the worker also does this for every portfolio after the
 nightly price sync).
+
+## Risk and stress tests (Milestone 5)
+
+On a portfolio page, open **Risk & stress tests**. Choose a horizon (1–20 trading days), how much
+history to use, and the Monte Carlo distribution, then run:
+
+* **VaR and CVaR** at 90/95/99% from three models side by side: historical simulation,
+  parametric (normal) and Monte Carlo (normal or fat-tailed Student-t; the seed is stored, so a
+  run can be reproduced). Each comes with its model, data window, assumptions and limitations,
+  and a plain-language sentence. VaR is a threshold, not the maximum loss.
+* **Where the risk comes from**: each holding's share of portfolio volatility (Euler
+  decomposition, shares sum to 100%), component and standalone VaR, beta, diversification ratio,
+  concentration (HHI, effective holdings, sector weights) and downside statistics.
+* **Stress tests**: market falls (beta-scaled), sector and single-stock shocks, illustrative rate
+  scenarios, the worst historical window, volatility ×2, correlations → 1, and custom scenarios.
+
+Every holding needs at least `RISK_MIN_OBSERVATIONS=60` daily returns in the lookback (default
+`RISK_LOOKBACK_DAYS=365`); otherwise the run is refused and the short holdings are named. Every
+run is stored and can be downloaded as CSV or JSON.
+
+Endpoints (all under `/api/v1/portfolios/{id}/risk`): `POST /var`, `GET /var/latest`,
+`GET /scenarios`, `POST /stress`, `GET /runs`, `GET /runs/{run_id}`,
+`GET /runs/{run_id}/export?format=csv|json`. See `docs/learning/05-risk.md`.
 
 ## Market data (Milestone 2)
 

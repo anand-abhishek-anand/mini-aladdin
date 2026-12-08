@@ -407,6 +407,12 @@ export function PortfolioPage() {
             >
               Performance &amp; analytics →
             </Link>
+            <Link
+              to={`/portfolios/${p.id}/risk`}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+            >
+              Risk &amp; stress tests →
+            </Link>
           </div>
         )}
       </header>

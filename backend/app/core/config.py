@@ -85,6 +85,12 @@ class Settings(BaseSettings):
     # A position may be marked with a close at most this many trading days old.
     valuation_max_stale_days: int = Field(default=5, ge=0, le=30)
 
+    # --- Risk (Milestone 5) ---------------------------------------------------------------
+    # Fewer daily returns than this and VaR is refused: a 99% tail of 30 days is 0.3 days.
+    risk_min_observations: int = Field(default=60, ge=20)
+    risk_lookback_days: int = Field(default=365, ge=90, le=3650)  # calendar days of history
+    risk_simulations: int = Field(default=10_000, ge=1_000, le=200_000)
+
     # --- Market data (Milestone 2). Assumptions are configuration, not code. ---------------
     market_data_provider: str = Field(default="yfinance", pattern="^(yfinance|demo)$")
     market_data_default_history_years: int = Field(default=5, ge=1, le=30)
