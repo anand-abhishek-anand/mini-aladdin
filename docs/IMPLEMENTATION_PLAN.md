@@ -85,8 +85,18 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] Every run stored in `risk_analysis_results` with model, parameters, data window, assumptions and limitations; audit log; CSV/JSON export
   - [x] Risk page: settings, VaR/CVaR table, outcome histogram with VaR/CVaR markers, model cards, decomposition, stress tests, run history
   - [x] Teaching note 05
-  - [ ] Deferred: VaR backtesting (Kupiec), EWMA/GARCH volatility (M6), Cornish-Fisher VaR
-- [ ] M6 ML pipeline + MLflow
+  - [ ] Deferred: VaR backtesting (Kupiec), GARCH volatility, Cornish-Fisher VaR (EWMA volatility: done in M6 as a baseline)
+- [x] **M6 ML pipeline + MLflow**
+  - [x] Two tasks on a pooled universe (50 NSE stocks; BSE duplicates excluded and named): 5-day outperformance of NIFTY 50 (classification) and 20-day volatility (regression on log vol)
+  - [x] 20 backward-looking features; truncation/scramble test proves no look-ahead; only final bars used (mid-session bars before 18:00 IST ignored)
+  - [x] Walk-forward expanding-window folds with an h-day purge (tested); naive baselines (base rate; persistence, EWMA) scored on the same folds; leakage test (shifted target as a feature → AUC > 0.95)
+  - [x] Candidates: logistic / ridge regression and XGBoost; deploy only if a learned model beats the best baseline on mean out-of-sample loss AND in more than half of the folds (lowest-mean passing model chosen); else TRAINED and no forecast shown
+  - [x] MLflow server in Docker (own database, artifacts volume, job execution off): nested runs with per-fold metrics, artifacts, registered versions, `champion` alias; skops (not pickle) for scikit-learn models
+  - [x] `ml_predictions` table; nightly forecast refresh after the price sync (loads the champion from the registry); stocks without forecasts listed with reasons
+  - [x] API (`/ml/tasks`, `/ml/models`, `/ml/predictions/{task}`, admin `/ml/train` via Celery), CLI (`train-models`, `predict`), Predictions page (validation chart and table, forecasts, version history, admin training)
+  - [x] Teaching note 06
+  - [ ] Deferred: scoring stored forecasts against realised outcomes, nested walk-forward hyperparameter tuning, GARCH, volatility forecast inside VaR, sector/fundamental features
+  - [ ] Found: a market-data sync during trading hours stores a mid-session bar as the day's close (fixed for ML by the final-bar cutoff; Milestone 2 sync itself unchanged)
 - [ ] M7 Explainability
 - [ ] M8 Optimisation
 - [ ] M9 AI assistant, RAG, MCP

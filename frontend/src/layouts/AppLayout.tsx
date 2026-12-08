@@ -10,6 +10,7 @@ import { useBootstrapSession } from '../auth/RequireAuth'
 const NAV_ITEMS = [
   { to: '/portfolios', label: 'Portfolios', end: false, auth: true },
   { to: '/market', label: 'Market data', end: false, auth: true },
+  { to: '/predictions', label: 'Predictions', end: false, auth: true },
   { to: '/', label: 'System status', end: true, auth: false },
 ] as const
 

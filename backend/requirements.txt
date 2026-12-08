@@ -18,3 +18,8 @@ celery[redis]==5.7.0        # background jobs + daily schedule (beat)
 # --- Milestone 3: authentication ---
 PyJWT==2.15.1               # JSON Web Tokens (access tokens, HS256)
 email-validator==2.4.0      # EmailStr validation in Pydantic schemas
+# --- Milestone 6: machine learning ---
+scikit-learn==1.9.1         # linear models, metrics, pipelines (brings scipy)
+xgboost-cpu==3.4.1          # gradient-boosted trees (CPU-only build: no CUDA libraries)
+mlflow-skinny==3.18.0       # MLflow client: experiment tracking + model registry
+skops==0.16.0               # safe scikit-learn model files (no pickle) used by MLflow

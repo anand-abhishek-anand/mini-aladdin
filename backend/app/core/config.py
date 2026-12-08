@@ -91,6 +91,16 @@ class Settings(BaseSettings):
     risk_lookback_days: int = Field(default=365, ge=90, le=3650)  # calendar days of history
     risk_simulations: int = Field(default=10_000, ge=1_000, le=200_000)
 
+    # --- Machine learning (Milestone 6) ----------------------------------------------------
+    # MLflow tracking server (experiments + model registry). Empty: training is refused with
+    # MLFLOW_UNAVAILABLE rather than writing models somewhere unexpected.
+    mlflow_tracking_uri: str | None = None
+    # Models learn from real prices only; "demo" exists for the automated tests.
+    ml_price_source: str = Field(default="yfinance", pattern="^(yfinance|demo)$")
+    ml_min_train_days: int = Field(default=504, ge=60, le=2520)  # first fold: ~2 years
+    ml_test_days: int = Field(default=63, ge=5, le=252)  # each walk-forward test block: ~1 quarter
+    ml_random_seed: int = 42
+
     # --- Market data (Milestone 2). Assumptions are configuration, not code. ---------------
     market_data_provider: str = Field(default="yfinance", pattern="^(yfinance|demo)$")
     market_data_default_history_years: int = Field(default=5, ge=1, le=30)

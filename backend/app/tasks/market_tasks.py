@@ -28,9 +28,12 @@ def sync_all_task(
 ) -> dict[str, Any]:
     """Beat calls this with no arguments (a scheduled run); the API passes trigger=MANUAL.
 
-    Fresh prices change every portfolio's valuation, so the snapshot rebuild is queued next.
+    Fresh prices change every portfolio's valuation, so the snapshot rebuild is queued next,
+    and so is the forecast refresh when these are the prices the models learn from.
     """
     with get_session_factory()() as session:
         result = run_sync_all(session, provider, SyncTrigger(trigger))
     celery_app.send_task("portfolio.snapshot_all", kwargs={"provider": provider})
+    if get_provider_registry().get(provider).name == get_settings().ml_price_source:
+        celery_app.send_task("ml.predict_all")
     return result

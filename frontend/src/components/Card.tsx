@@ -21,7 +21,7 @@ export function Card({ title, aside, children }: CardProps) {
   )
 }
 
-export function Field({ label, value }: { label: string; value: ReactNode }) {
+export function Field({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-t border-slate-100 py-2 first:border-t-0">
       <dt className="text-sm text-slate-500">{label}</dt>

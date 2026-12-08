@@ -9,7 +9,7 @@ in one integrated prototype.
 > Inspired by the *categories* of capability in institutional platforms. No proprietary code,
 > branding or interfaces are used.
 
-**Status:** Milestones 1–5 complete (foundation, market data, portfolios, analytics, risk). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Status:** Milestones 1–6 complete (foundation, market data, portfolios, analytics, risk, ML). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
 
@@ -18,7 +18,8 @@ in one integrated prototype.
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, TanStack Query, Axios |
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic |
 | Database | PostgreSQL 17 (+ pgvector), via Docker |
-| Later milestones | Redis + Celery, pandas/NumPy/SciPy, scikit-learn/XGBoost, SHAP, MLflow, LangGraph, Ollama, MCP |
+| Analytics and ML | pandas, NumPy, scikit-learn, XGBoost, MLflow (Redis + Celery for background jobs) |
+| Later milestones | SHAP, LangGraph, Ollama, MCP |
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Schema: [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) ·
 Learning notes: [docs/learning/](docs/learning/)
@@ -135,6 +136,44 @@ Endpoints (all under `/api/v1/portfolios/{id}/risk`): `POST /var`, `GET /var/lat
 `GET /scenarios`, `POST /stress`, `GET /runs`, `GET /runs/{run_id}`,
 `GET /runs/{run_id}/export?format=csv|json`. See `docs/learning/05-risk.md`.
 
+## Predictions: machine learning (Milestone 6)
+
+Open **Predictions**. Two models are trained on the stored Yahoo prices of the 50 NSE stocks:
+
+* **Volatility over the next 20 trading days**, against two naive baselines (last month's
+  volatility and EWMA).
+* **Will the stock beat NIFTY 50 over the next 5 trading days?**, against the base rate (always
+  ≈ 50%).
+
+Every candidate (naive baselines, a regularised linear model, XGBoost) is scored walk-forward:
+trained on the past, tested on the following quarter, with a purge gap so no label overlaps the
+test block. A model is **deployed only if it beats its best baseline** on that unseen data, both on
+average and in more than half of the test quarters;
+otherwise the page says so and shows no forecast. Features use only final end-of-day prices (a
+mid-session bar stored before 18:00 IST is ignored). Stocks without a forecast are listed with
+the reason.
+
+MLflow tracks every run and versions every model (registry alias `champion` = deployed):
+
+```powershell
+docker compose up -d mlflow        # UI at http://localhost:5000 (~400 MB)
+```
+
+Train from the page (ADMIN; runs in the Celery worker) or from `backend/`:
+
+```powershell
+$env:MLFLOW_TRACKING_URI = 'http://127.0.0.1:5000'   # or add it to .env (see .env.example)
+python -m app.cli train-models                       # both tasks, about a minute
+python -m app.cli predict                            # refresh forecasts from the deployed models
+```
+
+The worker refreshes forecasts after the nightly price sync. Settings: `ML_MIN_TRAIN_DAYS=504`
+(first training window), `ML_TEST_DAYS=63` (test quarter), `ML_RANDOM_SEED=42`.
+
+Endpoints: `GET /api/v1/ml/tasks`, `GET /api/v1/ml/models?task=`, `GET /api/v1/ml/models/{id}`,
+`GET /api/v1/ml/predictions/{volatility|outperform}?symbols=`, `POST /api/v1/ml/train` (admin,
+returns a job id; poll `GET /api/v1/market-data/jobs/{task_id}`). See `docs/learning/06-ml.md`.
+
 ## Market data (Milestone 2)
 
 Prices are **end-of-day** from Yahoo Finance via `yfinance` (unofficial, delayed, not licensed for
@@ -196,6 +235,9 @@ npm test ; npm run lint ; npm run typecheck ; npm run build
 | `ADMIN_REQUIRED` (403) on "sync all" | Promote your account: `python -m app.cli set-role you@example.com ADMIN`. It applies to the next request (the role is read from the database each time) |
 | `QUEUE_UNAVAILABLE` (503) on "sync all" | `REDIS_URL` is empty or Redis isn't running: `docker compose up -d redis` |
 | Instrument shows *Delayed* right after a sync | Normal before ~18:00 IST, or when Yahoo published an incomplete last bar (rejected by validation, re-fetched next sync) |
+| `MLFLOW_UNAVAILABLE` when training | Start it (`docker compose up -d mlflow`) and set `MLFLOW_TRACKING_URI` (host: `http://127.0.0.1:5000`; containers already use `http://mlflow:5000`) |
+| Docker Desktop stops responding after starting MLflow | Docker's VM is small (~3 GB). Rebuild the image (`docker compose up -d --build mlflow`): it starts one web worker with MLflow's job system off (~400 MB) |
+| Predictions page: "No forecast for N stocks" | Those stocks miss a price inside the last year (often the latest day). The next sync re-fetches the last 7 days; then `python -m app.cli predict` |
 
 ## License
 

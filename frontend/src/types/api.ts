@@ -365,7 +365,12 @@ export interface PerformanceReport {
   net_external_flows: DecimalString
   investment_gain: DecimalString | null
   metrics: Metric[]
-  max_drawdown: { depth: number; peak: string | null; trough: string; recovered: string | null } | null
+  max_drawdown: {
+    depth: number
+    peak: string | null
+    trough: string
+    recovered: string | null
+  } | null
   series: SeriesPoint[]
   monthly_returns: PeriodReturn[]
   annual_returns: PeriodReturn[]
@@ -613,4 +618,121 @@ export interface RiskRunSummary {
   data_end: string | null
   created_at: string
   headline: string
+}
+
+// --- Machine learning (Milestone 6) ---------------------------------------------------------
+
+export type MLTaskKey = 'outperform' | 'volatility'
+
+export interface MLTaskInfo {
+  key: MLTaskKey
+  model_name: string
+  description: string
+  prediction_label: string
+  horizon_days: number
+  kind: 'classification' | 'regression'
+  primary_metric: string
+  baselines: string[]
+  candidates: string[]
+}
+
+export type MLModelStatus = 'TRAINED' | 'VALIDATED' | 'DEPLOYED' | 'RETIRED'
+
+export interface MLModelSummary {
+  id: string
+  name: string
+  version: number
+  task: string
+  algorithm: string
+  status: MLModelStatus
+  created_at: string
+  deployed_at: string | null
+  train_start: string | null
+  train_end: string | null
+  test_end: string | null
+  primary_metric: string
+  model_score: number | null
+  baseline: string | null
+  baseline_score: number | null
+  beats_baseline: boolean
+  stocks: number | null
+  synthetic: boolean
+  mlflow_run_id: string | null
+  model_uri: string | null
+}
+
+export interface MLCandidateScore {
+  name: string
+  label: string
+  baseline: boolean
+  chosen: boolean
+  mean: Record<string, number | null>
+  fold_scores: (number | null)[]
+  folds_beating_baseline: number | null
+  passes_deploy_rule?: boolean | null
+}
+
+export interface MLFold {
+  fold: number
+  train_start: string
+  train_end: string
+  test_start: string
+  test_end: string
+  train_days: number
+  test_days: number
+}
+
+export interface MLModelDetail extends MLModelSummary {
+  deploy_rule?: string | null
+  description: string | null
+  features: { name: string; description: string }[]
+  hyperparameters: Record<string, unknown>
+  candidates: MLCandidateScore[]
+  folds: MLFold[]
+  validation: Record<string, unknown>
+  data: {
+    source?: string
+    synthetic?: boolean
+    stocks?: number
+    excluded?: Record<string, string>
+    first_feature_date?: string
+    last_price_date?: string
+    labelled_rows?: number
+  }
+  assumptions: string[]
+  limitations: string[]
+}
+
+export interface MLPredictionRow {
+  symbol: string
+  name: string
+  sector: string | null
+  prediction: number
+  details: Record<string, number | string | boolean>
+}
+
+export interface MLTaskPredictions {
+  task: MLTaskKey
+  label: string
+  horizon_days: number
+  model: MLModelSummary | null
+  deployed: boolean
+  message: string | null
+  as_of: string | null
+  last_price_date: string | null
+  stale: boolean
+  rows: MLPredictionRow[]
+  missing: Record<string, string>
+  assumptions: string[]
+  limitations: string[]
+}
+
+export interface JobAccepted {
+  task_id: string
+}
+
+export interface JobStatus {
+  task_id: string
+  state: string
+  result: Record<string, unknown> | null
 }

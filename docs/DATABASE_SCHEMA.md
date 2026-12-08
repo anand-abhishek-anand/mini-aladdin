@@ -21,6 +21,8 @@ erDiagram
     instruments ||--o{ transactions : ""
     instruments ||--o{ holdings : ""
     instruments ||--o| benchmarks : "is index of"
+    ml_models ||--o{ ml_predictions : "forecasts"
+    instruments ||--o{ ml_predictions : ""
     transactions ||--o{ cash_ledger_entries : "creates"
     transactions |o--o| transactions : "reverses"
 
@@ -101,6 +103,11 @@ erDiagram
             uuid portfolio_id FK
             string method
             jsonb weights }
+    ml_predictions { bigint id PK
+            uuid model_id FK
+            int instrument_id FK
+            date as_of_date
+            float prediction }
     ml_models { uuid id PK
             string name
             int version
@@ -221,11 +228,24 @@ level; `confidence_level` is NULL when several were requested) and `RISK_DECOMPO
 A stress run writes one `STRESS_TEST` row. `parameters.headline` is the one-line summary shown in
 the run history; Monte Carlo seeds are stored in `parameters.seed`.
 
-### `ml_models`
-Metadata for trained models: unique `(name, version)`, MLflow run id / model URI, feature list,
-training window, metrics, `status` (`TRAINED` → `VALIDATED` → `DEPLOYED` → `RETIRED`). A
-`ml_predictions` table is added in Phase 6.
+### `ml_models` (used from Milestone 6)
+One row per trained model version: unique `(name, version)` (`volatility_20d`,
+`outperform_nifty_5d`), `task`, `algorithm` (the chosen candidate), `mlflow_run_id`,
+`model_uri` (`models:/<name>/<version>` in the MLflow registry), `features` (ordered list the
+model expects), `hyperparameters`, training window (`train_start`, `train_end`, `test_end` = end
+of the last walk-forward test block), `status` (`TRAINED` → `DEPLOYED` → `RETIRED`;
+`VALIDATED` is unused) and `deployed_at`. `metrics` (JSONB) holds the whole validation record:
+`primary_metric`, `chosen`, `best_baseline`, `beats_baseline`, every candidate's mean and per-fold
+scores, the fold dates, the validation settings, the data used (`source`, `stocks`, `excluded`,
+`last_price_date`) and `latest_forecast` (date, count, and each stock without a forecast with the
+reason). At most one row per name is `DEPLOYED`.
 
+### `ml_predictions` (Milestone 6)
+One forecast per `(model_id, instrument_id, as_of_date)` (unique): `horizon_days`, `prediction`
+(probability or annualised volatility) and `details` (e.g. the stock's current volatility next to
+its forecast). Only `DEPLOYED` models write rows; re-running a day replaces that day's rows.
+Model files themselves live in MLflow (its own `mlflow` database plus the `mlflow_artifacts`
+volume), not in this database.
 ### `refresh_tokens` (Milestone 3)
 One row per issued refresh token: `user_id`, `family_id` (one login session), `token_hash`
 (SHA-256, unique; the raw token is never stored), `expires_at`, `revoked_at`, `replaced_by_id`
@@ -237,7 +257,7 @@ Append-only: who (`user_id`), what (`action`, `entity_type`, `entity_id`), detai
 `request_id`, `ip_address`, when. Indexed by `(entity_type, entity_id)` and `(user_id, created_at)`.
 
 ### Added in later phases
-`data_sync_runs` (Milestone 2) and `refresh_tokens` (Milestone 3) are now in place.
+`data_sync_runs` (Milestone 2), `refresh_tokens` (Milestone 3) and `ml_predictions` (Milestone 6) are now in place.
 Still to come: `charge_schedules` (brokerage/STT/GST/stamp duty with effective dates; deferred
-from Milestone 3, where fees and taxes are entered per trade), `ml_predictions` (Phase 6),
+from Milestone 3, where fees and taxes are entered per trade),
 `documents` / `document_chunks` with pgvector (Phase 10).

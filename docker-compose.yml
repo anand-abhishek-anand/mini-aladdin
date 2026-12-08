@@ -2,7 +2,7 @@
 #   Database only (backend/frontend run on Windows):  docker compose up -d db
 #   Everything in containers:                         docker compose up --build
 #   Database + Redis for host-side dev:                docker compose up -d db redis
-# MLflow is added in the milestone that needs it.
+#   MLflow (model tracking/registry, UI on :5000):     docker compose up -d mlflow
 
 services:
   db:
@@ -36,6 +36,28 @@ services:
       timeout: 3s
       retries: 20
 
+  mlflow:
+    # Experiment tracking + model registry (Milestone 6). Its metadata is a separate "mlflow"
+    # database in the same PostgreSQL; model files are on the mlflow_artifacts volume.
+    build: ./docker/mlflow
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-mini_aladdin}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - mlflow_artifacts:/mlartifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
   backend:
     build: ./backend
     env_file: .env
@@ -43,6 +65,9 @@ services:
       # Inside the Docker network hosts are service names ("db", "redis"), not 127.0.0.1.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-mini_aladdin}
       REDIS_URL: redis://redis:6379/0
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      GIT_PYTHON_REFRESH: quiet          # MLflow probes git for source versions; the image has none
+      MLFLOW_DISABLE_AGENT_HINT: "1"
     depends_on: &container-deps
       db:
         condition: service_healthy
@@ -66,6 +91,8 @@ services:
       <<: *container-deps
       backend:
         condition: service_healthy   # backend applies migrations before the worker touches the DB
+      mlflow:
+        condition: service_healthy   # training and forecasts log to / load from MLflow
     command: ["celery", "-A", "app.tasks.celery_app", "worker", "-B", "--loglevel=INFO", "--concurrency=1", "--schedule=/tmp/celerybeat-schedule"]
 
   frontend:
@@ -78,3 +105,4 @@ services:
 
 volumes:
   pgdata:
+  mlflow_artifacts:

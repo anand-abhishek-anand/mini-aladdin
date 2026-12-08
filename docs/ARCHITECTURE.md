@@ -84,7 +84,7 @@ The rules below keep the monolith from turning into a tangle:
 | **Providers are adapters** | Every external data source implements one `MarketDataProvider` interface. Swapping Yahoo for a licensed vendor is a new adapter, not a rewrite. |
 | **One tool registry** | AI tools are thin typed wrappers around services. The LangGraph agent and the MCP server both use the **same** registry, so there is one source of truth and one set of authorization checks. |
 | **LLM never computes numbers** | The LLM chooses tools and writes explanations. Every number in an answer comes from a tool result, and a verification node checks this. |
-| **Async work via queue** | Long jobs (market sync, ML training, Monte Carlo with many paths, PDF reports) are queued to Celery via Redis; the API returns a job id that the UI polls. |
+| **Async work via queue** | Long jobs (market sync, ML training, PDF reports) are queued to Celery via Redis; the API returns a job id that the UI polls. Monte Carlo VaR stays inline: 200,000 paths take about 3 s. |
 
 ### Request lifecycle (example: "Calculate 95% historical VaR")
 
@@ -180,7 +180,7 @@ mini-aladdin/
 | PostgreSQL 17 | Phase 1 | Local password in `.env` | Runs in Docker |
 | Yahoo Finance via `yfinance` | Phase 2 | None | Unofficial; may rate-limit or change without notice. A **deterministic demo dataset**, clearly flagged `is_synthetic=true`, is used for tests and offline development |
 | Redis 7 | Phase 2 | None locally | Cache + Celery broker |
-| MLflow | Phase 6 | None locally | Runs in Docker; artifacts on a local volume |
+| MLflow | Phase 6 | None locally | Runs in Docker: metadata in its own `mlflow` database in the project PostgreSQL, model files on the `mlflow_artifacts` volume, served through the MLflow server; job execution off (~400 MB) |
 | Ollama | Phase 9 | None | Install from ollama.com; models such as `qwen2.5:7b` (chat/tool calling) and `nomic-embed-text` (embeddings). Needs about 8 GB RAM |
 | Cloud host | Phase 17 | Your account | e.g. Render / Railway / a VM; decided at deployment time |
 

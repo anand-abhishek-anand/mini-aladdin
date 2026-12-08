@@ -4,6 +4,8 @@ python -m app.cli seed-reference
 python -m app.cli sync RELIANCE.NS --provider demo --start 2024-01-01
 python -m app.cli sync-all --provider yfinance
 python -m app.cli set-role you@example.com ADMIN
+python -m app.cli train-models [--task volatility]
+python -m app.cli predict
 """
 
 from __future__ import annotations
@@ -43,6 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     role = commands.add_parser("set-role", help="Change a registered user's role")
     role.add_argument("email")
     role.add_argument("role", choices=[r.value for r in UserRole])
+    train = commands.add_parser("train-models", help="Train, validate and maybe deploy ML models")
+    train.add_argument("--task", choices=["outperform", "volatility"], action="append")
+    commands.add_parser("predict", help="Refresh forecasts from the deployed ML models")
     args = parser.parse_args(argv)
 
     settings = get_settings()
@@ -53,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "set-role":
             return set_role(session, args.email, UserRole(args.role))
+        if args.command in {"train-models", "predict"}:
+            return run_ml(session, args.command, args.__dict__.get("task"))
         service = MarketDataService(
             session, registry=get_provider_registry(), cache=get_cache(), settings=settings
         )
@@ -71,6 +78,27 @@ def main(argv: list[str] | None = None) -> int:
         except AppError as exc:
             print(f"error {exc.code}: {exc.message}")
             return 1
+    return 0
+
+
+def run_ml(session: Session, command: str, tasks: list[str] | None) -> int:
+    from app.services.ml_service import MLService
+
+    service = MLService(session, get_settings())
+    try:
+        if command == "predict":
+            print(json.dumps(service.predict_all(), indent=2))
+            return 0
+        for outcome in service.train(tasks or ["outperform", "volatility"]):
+            verdict = "beats" if outcome.beats_baseline else "does NOT beat"
+            print(
+                f"{outcome.name} v{outcome.version}: {outcome.algorithm} {outcome.primary_metric}="
+                f"{outcome.model_score:.4f} {verdict} baseline {outcome.baseline_score:.4f} "
+                f"-> {outcome.status}"
+            )
+    except AppError as exc:
+        print(f"error {exc.code}: {exc.message}")
+        return 1
     return 0
 
 

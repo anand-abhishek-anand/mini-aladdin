@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from app.api.deps import get_current_user
-from app.api.v1 import analytics, auth, health, instruments, market_data, portfolios, risk
+from app.api.v1 import analytics, auth, health, instruments, market_data, ml, portfolios, risk
 
 api_router = APIRouter()
 # Public: health probes (for Docker/Kubernetes) and the auth endpoints themselves.
@@ -15,3 +15,4 @@ api_router.include_router(market_data.router, dependencies=_signed_in)
 api_router.include_router(portfolios.router, dependencies=_signed_in)
 api_router.include_router(analytics.router, dependencies=_signed_in)
 api_router.include_router(risk.router, dependencies=_signed_in)
+api_router.include_router(ml.router, dependencies=_signed_in)

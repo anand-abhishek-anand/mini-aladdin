@@ -145,3 +145,26 @@ class MLModel(TimestampMixin, Base):
     )
     description: Mapped[str | None] = mapped_column(Text)
     deployed_at: Mapped[datetime | None]
+
+
+class MLPrediction(CreatedAtMixin, Base):
+    """One forecast: a model's output for one stock, made from features at `as_of_date`.
+
+    Only DEPLOYED models write predictions. `details` keeps what is needed to read the number,
+    e.g. the stock's current volatility next to a volatility forecast.
+    """
+
+    __tablename__ = "ml_predictions"
+    __table_args__ = (
+        UniqueConstraint("model_id", "instrument_id", "as_of_date"),
+        CheckConstraint("horizon_days > 0", name="horizon_positive"),
+        Index("ix_ml_predictions_as_of_date", "as_of_date"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    model_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ml_models.id", ondelete="CASCADE"))
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id", ondelete="CASCADE"))
+    as_of_date: Mapped[date]
+    horizon_days: Mapped[int]
+    prediction: Mapped[float]
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=json_default)
