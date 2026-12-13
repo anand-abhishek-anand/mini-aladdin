@@ -129,7 +129,7 @@ mini-aladdin/
 │   │   │   ├── risk/               # VaR/CVaR, stress, decomposition
 │   │   │   └── optimization/       # min-var, max-Sharpe, risk parity, frontier
 │   │   ├── ml/                     # features, training, walk-forward, registry
-│   │   ├── explainability/         # SHAP wrappers
+│   │   ├── explainability/         # SHAP values, permutation importance
 │   │   ├── ai/
 │   │   │   ├── agents/             # LangGraph graph
 │   │   │   ├── rag/                # ingestion, chunking, retrieval

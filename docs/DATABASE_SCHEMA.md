@@ -107,7 +107,8 @@ erDiagram
             uuid model_id FK
             int instrument_id FK
             date as_of_date
-            float prediction }
+            float prediction
+            jsonb explanation }
     ml_models { uuid id PK
             string name
             int version
@@ -243,7 +244,8 @@ reason). At most one row per name is `DEPLOYED`.
 ### `ml_predictions` (Milestone 6)
 One forecast per `(model_id, instrument_id, as_of_date)` (unique): `horizon_days`, `prediction`
 (probability or annualised volatility) and `details` (e.g. the stock's current volatility next to
-its forecast). Only `DEPLOYED` models write rows; re-running a day replaces that day's rows.
+its forecast) and `explanation` (Milestone 7, JSONB: base, output, and every feature's value, SHAP
+value and percentile; NULL only for forecasts stored before it). Only `DEPLOYED` models write rows; re-running a day replaces that day's rows.
 Model files themselves live in MLflow (its own `mlflow` database plus the `mlflow_artifacts`
 volume), not in this database.
 ### `refresh_tokens` (Milestone 3)

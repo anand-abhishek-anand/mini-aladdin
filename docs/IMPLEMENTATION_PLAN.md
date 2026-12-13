@@ -97,7 +97,15 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] Teaching note 06
   - [ ] Deferred: scoring stored forecasts against realised outcomes, nested walk-forward hyperparameter tuning, GARCH, volatility forecast inside VaR, sector/fundamental features
   - [ ] Found: a market-data sync during trading hours stores a mid-session bar as the day's close (fixed for ML by the final-bar cutoff; Milestone 2 sync itself unchanged)
-- [ ] M7 Explainability
+- [x] **M7 Explainability**
+  - [x] Exact SHAP values (TreeSHAP for XGBoost, closed form for linear models); base + contributions checked against the model output every time, refused if they miss
+  - [x] Effects shown as exact multipliers on the volatility (or odds); 20 inputs grouped into 5 families of near-copies
+  - [x] Overall view: mean |SHAP| over the last year ("used") next to permutation importance on unseen test quarters ("helps"), per input and per family
+  - [x] Explanation stored with each forecast (`ml_predictions.explanation`) and each model version; nightly refresh included
+  - [x] Failed models: overall view only, marked as failed; no per-stock explanation
+  - [x] API (`/ml/models/{id}/explanation`, `/ml/explanations/{task}/{symbol}`), Predictions page ("Why?" per stock, "What the model relies on")
+  - [x] Teaching note 07
+  - [ ] Deferred: choosing inputs from importance (needs nested walk-forward), SHAP interaction values, phone layout of the whole app (M10)
 - [ ] M8 Optimisation
 - [ ] M9 AI assistant, RAG, MCP
 - [ ] M10 Frontend pages + reports

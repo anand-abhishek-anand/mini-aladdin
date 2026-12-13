@@ -5,7 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as mlApi from '../../api/ml'
 import { session } from '../../auth/session'
 import { renderRoute, TEST_USER } from '../../test/renderWithProviders'
-import type { MLModelDetail, MLModelSummary, MLTaskPredictions } from '../../types/api'
+import type {
+  MLGlobalExplanation,
+  MLLocalExplanation,
+  MLModelDetail,
+  MLModelSummary,
+  MLTaskPredictions,
+} from '../../types/api'
+import { formatEffect, formatFeature } from './Explanations'
 
 vi.mock('../../api/ml')
 const mocked = vi.mocked(mlApi)
@@ -145,9 +152,81 @@ beforeEach(() => {
     Promise.resolve(task === 'volatility' ? VOL : OUT),
   )
   mocked.getMLModel.mockResolvedValue(DETAIL)
+  mocked.getForecastExplanation.mockImplementation((_task, symbol) =>
+    Promise.resolve(local(symbol)),
+  )
+  mocked.getModelExplanation.mockImplementation((id) =>
+    Promise.resolve(overall(id === 'm-out' ? OUT_MODEL : VOL_MODEL)),
+  )
   mocked.listMLModels.mockImplementation((task) =>
     Promise.resolve(task === 'volatility' ? [VOL_MODEL] : [OUT_MODEL]),
   )
+})
+
+const local = (symbol: string): MLLocalExplanation => ({
+  task: 'volatility',
+  symbol,
+  name: symbol,
+  as_of: '2026-12-07',
+  model: VOL_MODEL,
+  prediction: symbol === 'TCS.NS' ? 0.254 : 0.227,
+  effect_on: 'forecast volatility',
+  base_value: 0.221,
+  base_raw: -1.5096,
+  output_raw: -1.3704,
+  groups: [
+    { key: 'volatility', label: 'The stock’s own volatility', shap: 0.1781, effect: 0.195 },
+    { key: 'market', label: 'Market conditions and beta', shap: -0.0398, effect: -0.039 },
+  ],
+  features: [
+    {
+      name: 'vol_63d',
+      description: 'Annualised volatility of the last 63 daily returns',
+      group: 'volatility',
+      value: 0.341,
+      percentile: 0.9,
+      shap: 0.1781,
+      effect: 0.195,
+    },
+  ],
+  notes: ['Explanations describe the model, not the market.'],
+})
+
+const importance = { mean_abs_shap: 0.1, typical_effect: 0.105, loss_increase: 0.0239 }
+const overall = (model: MLModelSummary): MLGlobalExplanation => ({
+  model,
+  available: true,
+  message: model.beats_baseline ? null : 'This model failed the deploy rule.',
+  effect_on: 'forecast volatility',
+  base_value: 0.221,
+  rows: 12596,
+  start: '2025-12-03',
+  end: '2026-12-07',
+  permutation_metric: 'rmse_log_vol',
+  permutation_folds: 7,
+  groups: [
+    { key: 'volatility', label: 'The stock’s own volatility', ...importance, folds_helped: 7 },
+    {
+      key: 'returns',
+      label: 'Recent returns',
+      mean_abs_shap: 0.013,
+      typical_effect: 0.013,
+      loss_increase: -0.0012,
+      folds_helped: 2,
+    },
+  ],
+  features: [
+    {
+      name: 'vol_63d',
+      description: 'Annualised volatility of the last 63 daily returns',
+      group: 'volatility',
+      share: 0.2,
+      direction: 0.97,
+      ...importance,
+      folds_helped: 7,
+    },
+  ],
+  notes: [],
 })
 
 describe('PredictionsPage', () => {
@@ -181,6 +260,61 @@ describe('PredictionsPage', () => {
     expect(screen.queryByRole('table', { name: OUT.label })).not.toBeInTheDocument()
     expect(screen.getAllByText('TRAINED').length).toBeGreaterThan(0)
   }, 20_000)
+
+  it('explains the highest forecast first, then whichever stock is picked', async () => {
+    renderRoute('/predictions')
+    const first = await screen.findByRole(
+      'table',
+      { name: 'Effect of each family on the TCS.NS forecast' },
+      { timeout: 10_000 },
+    )
+    expect(first).toHaveTextContent('Model average22.1%')
+    expect(first).toHaveTextContent('+19.5%')
+    expect(first).toHaveTextContent('−3.9%')
+    expect(first).toHaveTextContent('Forecast for TCS.NS25.4%')
+    expect(screen.getByText(/high \(above 90% of last year\)/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Explain ITC.NS' }))
+    expect(
+      await screen.findByRole('table', { name: 'Effect of each family on the ITC.NS forecast' }),
+    ).toHaveTextContent('22.7%')
+
+    const families = screen.getByRole('table', { name: 'Importance of each family of inputs' })
+    expect(families).toHaveTextContent('+0.02397 / 7')
+    expect(families).toHaveTextContent('−0.00122 / 7') // used, but does not help
+  }, 20_000)
+
+  it('shows what a failed model relied on, but explains none of its forecasts', async () => {
+    renderRoute('/predictions')
+    await screen.findByRole('table', { name: VOL.label }, { timeout: 10_000 })
+    await userEvent.click(screen.getByRole('button', { name: 'Beat NIFTY 50 (5 days)' }))
+    expect(await screen.findByText('This model failed the deploy rule.')).toBeInTheDocument()
+    expect(screen.queryByText(/Why this forecast/)).not.toBeInTheDocument()
+    expect(mocked.getForecastExplanation).not.toHaveBeenCalledWith('outperform', expect.anything())
+  }, 20_000)
+
+  it('says so when a version was trained before explanations existed', async () => {
+    mocked.getModelExplanation.mockResolvedValue({
+      ...overall(VOL_MODEL),
+      available: false,
+      message: 'This version was trained before explanations were added: retrain it.',
+      groups: [],
+      features: [],
+    })
+    renderRoute('/predictions')
+    expect(
+      await screen.findByText(/trained before explanations/, {}, { timeout: 10_000 }),
+    ).toBeInTheDocument()
+  }, 20_000)
+
+  it('formats inputs in their own unit and effects with a sign', () => {
+    expect(formatFeature('vol_63d', 0.341)).toBe('34.1%')
+    expect(formatFeature('beta_63d', 1.5)).toBe('1.50')
+    expect(formatFeature('rsi_14', 61.7)).toBe('62')
+    expect(formatEffect(0.0801)).toBe('+8.0%')
+    expect(formatEffect(-0.039)).toBe('−3.9%')
+    expect(formatEffect(-0.0001)).toBe('0.0%')
+  })
 
   it('lets an admin queue training and reports the outcome', async () => {
     mocked.trainModels.mockResolvedValue({ task_id: 'job-1' })

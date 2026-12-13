@@ -727,6 +727,65 @@ export interface MLTaskPredictions {
   limitations: string[]
 }
 
+// --- Explainability (Milestone 7) -----------------------------------------------------------
+
+export interface MLGroupImportance {
+  key: string
+  label: string
+  mean_abs_shap: number
+  typical_effect: number
+  loss_increase: number
+  folds_helped: number
+}
+
+export interface MLFeatureImportance extends Omit<MLGroupImportance, 'key' | 'label'> {
+  name: string
+  description: string
+  group: string
+  share: number
+  direction: number | null
+}
+
+export interface MLGlobalExplanation {
+  model: MLModelSummary
+  available: boolean
+  message: string | null
+  effect_on: string
+  base_value: number | null
+  rows: number | null
+  start: string | null
+  end: string | null
+  permutation_metric: string | null
+  permutation_folds: number | null
+  groups: MLGroupImportance[]
+  features: MLFeatureImportance[]
+  notes: string[]
+}
+
+export interface MLLocalExplanation {
+  task: MLTaskKey
+  symbol: string
+  name: string
+  as_of: string
+  model: MLModelSummary
+  prediction: number
+  effect_on: string
+  base_value: number
+  base_raw: number
+  output_raw: number
+  groups: { key: string; label: string; shap: number; effect: number }[]
+  features: {
+    name: string
+    description: string
+    group: string
+    value: number
+    percentile: number
+    shap: number
+    effect: number
+  }[]
+  notes: string[]
+}
+
 export interface JobAccepted {
   task_id: string
 }

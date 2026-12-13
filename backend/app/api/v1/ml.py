@@ -16,6 +16,8 @@ from app.core.errors import ServiceUnavailableError
 from app.ml import models as m
 from app.schemas.market import JobAccepted
 from app.schemas.ml import (
+    GlobalExplanation,
+    LocalExplanation,
     MLModelDetail,
     MLModelSummary,
     TaskInfo,
@@ -65,6 +67,24 @@ def list_models(
 @router.get("/models/{model_id}", response_model=MLModelDetail, summary="One model's validation")
 def get_model(model_id: uuid.UUID, service: Service) -> MLModelDetail:
     return service.model(model_id)
+
+
+@router.get(
+    "/models/{model_id}/explanation",
+    response_model=GlobalExplanation,
+    summary="What a model relies on overall (SHAP) and what helps it (permutation importance)",
+)
+def model_explanation(model_id: uuid.UUID, service: Service) -> GlobalExplanation:
+    return service.global_explanation(model_id)
+
+
+@router.get(
+    "/explanations/{task}/{symbol}",
+    response_model=LocalExplanation,
+    summary="Why the deployed model gave this stock its latest forecast (SHAP)",
+)
+def forecast_explanation(task: TaskKey, symbol: str, service: Service) -> LocalExplanation:
+    return service.local_explanation(task, symbol)
 
 
 @router.get(

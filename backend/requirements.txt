@@ -23,3 +23,5 @@ scikit-learn==1.9.1         # linear models, metrics, pipelines (brings scipy)
 xgboost-cpu==3.4.1          # gradient-boosted trees (CPU-only build: no CUDA libraries)
 mlflow-skinny==3.18.0       # MLflow client: experiment tracking + model registry
 skops==0.16.0               # safe scikit-learn model files (no pickle) used by MLflow
+# --- Milestone 7: explainability ---
+shap==0.54.1                # SHAP values for tree and linear models

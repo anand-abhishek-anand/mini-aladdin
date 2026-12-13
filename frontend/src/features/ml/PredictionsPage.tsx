@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { ApiError } from '../../api/client'
@@ -16,6 +16,7 @@ import type {
   MLPredictionRow,
 } from '../../types/api'
 import { formatDate, formatDateTimeIST } from '../../utils/format'
+import { ForecastExplanation, ModelExplanation } from './Explanations'
 import { useJob, useMLModel, useMLModels, usePredictions, useTrainModels } from './useML'
 
 const TASKS: readonly { key: MLTaskKey; label: string }[] = [
@@ -69,7 +70,7 @@ function TrainPanel() {
     <Card title="Train models (admin)">
       <p className="text-sm text-slate-600">
         Retrains both models on all stored prices, validates them walk-forward, logs everything to
-        MLflow and deploys a model only if it beats its naive baseline. Takes about a minute in the
+        MLflow and deploys a model only if it beats its naive baseline. Takes a few minutes in the
         background worker.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -222,7 +223,17 @@ function ValidationTable({ detail }: { detail: MLModelDetail }) {
   )
 }
 
-function PredictionTable({ data, filter }: { data: MLTaskPredictions; filter: string }) {
+function PredictionTable({
+  data,
+  filter,
+  selected,
+  onExplain,
+}: {
+  data: MLTaskPredictions
+  filter: string
+  selected: string | undefined
+  onExplain: (symbol: string) => void
+}) {
   const rows = useMemo(() => {
     const q = filter.trim().toUpperCase()
     const matching = q
@@ -246,12 +257,18 @@ function PredictionTable({ data, filter }: { data: MLTaskPredictions; filter: st
               {vol ? 'Forecast vol (20d)' : 'P(beat NIFTY)'}
             </th>
             {vol && <th className="py-2 pr-3 text-right font-medium">Last month's vol</th>}
-            {vol && <th className="py-2 text-right font-medium">Change</th>}
+            {vol && <th className="py-2 pr-3 text-right font-medium">Change</th>}
+            <th className="py-2 font-medium">
+              <span className="sr-only">Explain</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.symbol} className="border-b border-slate-100">
+            <tr
+              key={r.symbol}
+              className={`border-b border-slate-100 ${r.symbol === selected ? 'bg-brand-50/60' : ''}`}
+            >
               <td className="py-1.5 pr-3">
                 <Link
                   to={`/market/${encodeURIComponent(r.symbol)}`}
@@ -271,10 +288,21 @@ function PredictionTable({ data, filter }: { data: MLTaskPredictions; filter: st
                 </td>
               )}
               {vol && (
-                <td className="figure py-1.5 text-right font-mono text-slate-600">
+                <td className="figure py-1.5 pr-3 text-right font-mono text-slate-600">
                   {`${r.prediction >= current(r) ? '+' : ''}${((r.prediction / current(r) - 1) * 100).toFixed(0)}%`}
                 </td>
               )}
+              <td className="py-1.5 text-right">
+                <button
+                  type="button"
+                  aria-label={`Explain ${r.symbol}`}
+                  aria-pressed={r.symbol === selected}
+                  onClick={() => onExplain(r.symbol)}
+                  className="rounded px-2 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-50"
+                >
+                  Why?
+                </button>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -318,10 +346,25 @@ function TaskView({ task }: { task: MLTaskKey }) {
   const detail = useMLModel(data?.model?.id)
   const history = useMLModels(task)
   const [filter, setFilter] = useState('')
+  const [picked, setPicked] = useState<string | null>(null)
+  const explanation = useRef<HTMLDivElement>(null)
 
   if (predictions.isPending) return <p className="text-sm text-slate-500">Loading…</p>
   if (predictions.isError) return <ErrorPanel error={predictions.error} />
   if (!data) return null
+  // Until the user picks a stock, explain the highest forecast (the first row of the table).
+  const highest = data.rows.reduce<MLPredictionRow | undefined>(
+    (best, r) => (best && best.prediction >= r.prediction ? best : r),
+    undefined,
+  )
+  const selected = data.rows.some((r) => r.symbol === picked)
+    ? (picked ?? undefined)
+    : highest?.symbol
+  const explain = (symbol: string) => {
+    setPicked(symbol)
+    // On narrow screens the explanation sits below the table: bring it into view.
+    explanation.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }
   const metricLabel = METRIC_LABELS[data.model?.primary_metric ?? ''] ?? 'Score'
 
   return (
@@ -389,7 +432,7 @@ function TaskView({ task }: { task: MLTaskKey }) {
                 {data.message}
               </p>
             )}
-            <PredictionTable data={data} filter={filter} />
+            <PredictionTable data={data} filter={filter} selected={selected} onExplain={explain} />
             <MissingForecasts missing={data.missing} />
           </>
         ) : (
@@ -398,6 +441,13 @@ function TaskView({ task }: { task: MLTaskKey }) {
           </p>
         )}
       </Card>
+
+      {data.deployed && selected && (
+        <div ref={explanation}>
+          <ForecastExplanation task={task} symbol={selected} />
+        </div>
+      )}
+      {data.model && <ModelExplanation modelId={data.model.id} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Assumptions and limitations">

@@ -42,6 +42,8 @@ class Evaluation:
     test_rows: int
     # Out-of-sample predictions of every candidate (date, symbol, fold, y_true, <candidate>...).
     predictions: pd.DataFrame = field(repr=False)
+    # The models fitted in each fold, per candidate (for permutation importance on its test block).
+    fitted: dict[str, list[m.Predictor]] = field(default_factory=dict, repr=False)
 
     def result(self, name: str) -> CandidateResult:
         return next(r for r in self.results if r.candidate.name == name)
@@ -101,6 +103,7 @@ def evaluate(dataset: pd.DataFrame, spec: m.TaskSpec, folds: list[Fold], seed: i
     features = list(FEATURES)
     cands = m.candidates(spec)
     scores: dict[str, list[FoldScore]] = {c.name: [] for c in cands}
+    fitted: dict[str, list[m.Predictor]] = {c.name: [] for c in cands}
     oos: list[pd.DataFrame] = []
     for fold in folds:
         train = _between(rows, fold.train_start, fold.train_end)
@@ -109,6 +112,7 @@ def evaluate(dataset: pd.DataFrame, spec: m.TaskSpec, folds: list[Fold], seed: i
         block = pd.DataFrame({"fold": fold.number, "y_true": y_test}, index=test.index)
         for cand in cands:
             predictor = m.build(cand, spec, seed).fit(train[features], y_train)
+            fitted[cand.name].append(predictor)
             y_pred = predictor.predict(test[features])
             scores[cand.name].append(FoldScore(fold.number, m.score(spec, y_test, y_pred)))
             block[cand.name] = y_pred
@@ -126,7 +130,7 @@ def evaluate(dataset: pd.DataFrame, spec: m.TaskSpec, folds: list[Fold], seed: i
         }
         results.append(CandidateResult(cand, fold_scores, mean))
     predictions = pd.concat(oos) if oos else pd.DataFrame()
-    return Evaluation(spec, folds, results, len(predictions), predictions)
+    return Evaluation(spec, folds, results, len(predictions), predictions, fitted)
 
 
 @dataclass(frozen=True)

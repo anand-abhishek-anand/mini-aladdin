@@ -168,3 +168,6 @@ class MLPrediction(CreatedAtMixin, Base):
     horizon_days: Mapped[int]
     prediction: Mapped[float]
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=json_default)
+    # SHAP values behind this forecast (base, output, per-feature value/shap/percentile).
+    # NULL only for forecasts stored before Milestone 7.
+    explanation: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))

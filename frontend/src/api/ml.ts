@@ -1,6 +1,8 @@
 import type {
   JobAccepted,
   JobStatus,
+  MLGlobalExplanation,
+  MLLocalExplanation,
   MLModelDetail,
   MLModelSummary,
   MLTaskInfo,
@@ -26,6 +28,21 @@ export async function getMLModel(id: string): Promise<MLModelDetail> {
 
 export async function getPredictions(task: MLTaskKey): Promise<MLTaskPredictions> {
   const { data } = await apiClient.get<MLTaskPredictions>(`/ml/predictions/${task}`)
+  return data
+}
+
+export async function getModelExplanation(id: string): Promise<MLGlobalExplanation> {
+  const { data } = await apiClient.get<MLGlobalExplanation>(`/ml/models/${id}/explanation`)
+  return data
+}
+
+export async function getForecastExplanation(
+  task: MLTaskKey,
+  symbol: string,
+): Promise<MLLocalExplanation> {
+  const { data } = await apiClient.get<MLLocalExplanation>(
+    `/ml/explanations/${task}/${encodeURIComponent(symbol)}`,
+  )
   return data
 }
 

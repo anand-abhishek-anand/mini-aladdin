@@ -9,7 +9,7 @@ in one integrated prototype.
 > Inspired by the *categories* of capability in institutional platforms. No proprietary code,
 > branding or interfaces are used.
 
-**Status:** Milestones 1–6 complete (foundation, market data, portfolios, analytics, risk, ML). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Status:** Milestones 1–7 complete (foundation, market data, portfolios, analytics, risk, ML, explainability). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
 
@@ -18,8 +18,8 @@ in one integrated prototype.
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, TanStack Query, Axios |
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic |
 | Database | PostgreSQL 17 (+ pgvector), via Docker |
-| Analytics and ML | pandas, NumPy, scikit-learn, XGBoost, MLflow (Redis + Celery for background jobs) |
-| Later milestones | SHAP, LangGraph, Ollama, MCP |
+| Analytics and ML | pandas, NumPy, scikit-learn, XGBoost, SHAP, MLflow (Redis + Celery for background jobs) |
+| Later milestones | LangGraph, Ollama, MCP |
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Schema: [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) ·
 Learning notes: [docs/learning/](docs/learning/)
@@ -163,7 +163,7 @@ Train from the page (ADMIN; runs in the Celery worker) or from `backend/`:
 
 ```powershell
 $env:MLFLOW_TRACKING_URI = 'http://127.0.0.1:5000'   # or add it to .env (see .env.example)
-python -m app.cli train-models                       # both tasks, about a minute
+python -m app.cli train-models                       # both tasks, 2-3 minutes
 python -m app.cli predict                            # refresh forecasts from the deployed models
 ```
 
@@ -173,6 +173,17 @@ The worker refreshes forecasts after the nightly price sync. Settings: `ML_MIN_T
 Endpoints: `GET /api/v1/ml/tasks`, `GET /api/v1/ml/models?task=`, `GET /api/v1/ml/models/{id}`,
 `GET /api/v1/ml/predictions/{volatility|outperform}?symbols=`, `POST /api/v1/ml/train` (admin,
 returns a job id; poll `GET /api/v1/market-data/jobs/{task_id}`). See `docs/learning/06-ml.md`.
+
+## Why a forecast says what it says (Milestone 7)
+
+On the Predictions page, **Why?** next to a stock splits its forecast into the effect of each family
+of inputs (the effects multiply from the model's average to exactly the forecast). **What the model
+relies on** compares what the model uses (SHAP) with what improves forecasts on unseen quarters
+(permutation importance). A model that failed the deploy rule gets only the overall view.
+
+Models trained before Milestone 7 have no explanations: retrain once (Predictions page as an admin,
+or `python -m app.cli train-models`). API: `GET /api/v1/ml/models/{id}/explanation` and
+`GET /api/v1/ml/explanations/{task}/{symbol}`. See `docs/learning/07-explainability.md`.
 
 ## Market data (Milestone 2)
 

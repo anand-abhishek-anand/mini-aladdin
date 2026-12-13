@@ -121,6 +121,27 @@ def replace_predictions(
     session.add_all(rows)
 
 
+def latest_prediction(
+    session: Session, model_id: uuid.UUID, symbol: str
+) -> tuple[MLPrediction, Instrument] | None:
+    """The stock's forecast from the model's newest forecast date, if it has one."""
+    newest = (
+        select(func.max(MLPrediction.as_of_date))
+        .where(MLPrediction.model_id == model_id)
+        .scalar_subquery()
+    )
+    row = session.execute(
+        select(MLPrediction, Instrument)
+        .join(Instrument, Instrument.id == MLPrediction.instrument_id)
+        .where(
+            MLPrediction.model_id == model_id,
+            MLPrediction.as_of_date == newest,
+            func.upper(Instrument.symbol) == symbol.upper(),
+        )
+    ).first()
+    return None if row is None else (row[0], row[1])
+
+
 def latest_predictions(
     session: Session, model_id: uuid.UUID
 ) -> list[tuple[MLPrediction, Instrument]]:

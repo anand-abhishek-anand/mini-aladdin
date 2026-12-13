@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -284,6 +284,59 @@ def test_api_serves_forecasts_and_validation_to_any_signed_in_user(
     assert {t["key"] for t in tasks} == {"outperform", "volatility"}
     missing = client.get(f"/api/v1/ml/models/{uuid.uuid4()}", headers=user_headers)
     assert missing.status_code == 404
+
+
+def test_api_explains_forecasts_exactly_and_never_leaks_those_of_a_failed_model(
+    client: TestClient,
+    ml_market: Session,
+    trained: list,  # type: ignore[type-arg]
+    user_headers: dict[str, str],
+) -> None:
+    ids = {o.task: o.model_id for o in trained}
+    url = "/api/v1/ml/explanations/volatility/tcs.ns"
+    assert client.get(url).status_code == 401
+    local = client.get(url, headers=user_headers).json()
+    forecasts = client.get("/api/v1/ml/predictions/volatility", headers=user_headers).json()
+    shown = next(r["prediction"] for r in forecasts["rows"] if r["symbol"] == "TCS.NS")
+    assert local["symbol"] == "TCS.NS" and local["as_of"] == forecasts["as_of"]
+    assert local["prediction"] == shown
+    # The effects multiply from the base to exactly the forecast shown, by feature and by family.
+    for parts in (local["features"], local["groups"]):
+        product = local["base_value"] * np.prod([1 + p["effect"] for p in parts])
+        assert product == pytest.approx(shown, rel=2e-3)
+    assert {f["name"] for f in local["features"]} == set(FEATURES)
+    assert all(0 <= f["percentile"] <= 1 for f in local["features"])
+
+    # Overall view: available for both models, the failed one clearly marked.
+    vol = client.get(f"/api/v1/ml/models/{ids['volatility']}/explanation", headers=user_headers)
+    out = client.get(f"/api/v1/ml/models/{ids['outperform']}/explanation", headers=user_headers)
+    assert vol.json()["available"] and vol.json()["message"] is None
+    assert sum(f["share"] for f in vol.json()["features"]) == pytest.approx(1)
+    assert vol.json()["groups"][0]["key"] == "volatility"
+    assert out.json()["available"] and "failed the deploy rule" in out.json()["message"]
+    assert out.json()["effect_on"] == "odds of beating NIFTY 50"
+    assert 0 < out.json()["base_value"] < 1
+
+    def error(path: str) -> str:
+        response = client.get(f"/api/v1/ml/explanations/{path}", headers=user_headers)
+        assert response.status_code == 404
+        return str(response.json()["error"]["code"])
+
+    assert error("outperform/TCS.NS") == "NO_DEPLOYED_MODEL"
+    assert error("volatility/NOPE.NS") == "NO_FORECAST"
+    duplicate = client.get(f"/api/v1/ml/explanations/volatility/{DUPLICATE}", headers=user_headers)
+    assert "Same company" in duplicate.json()["error"]["message"]
+
+    # Rows and models stored before this milestone say so instead of showing nothing.
+    model = ml_market.get(MLModel, ids["volatility"])
+    assert model is not None
+    model.metrics = {k: v for k, v in model.metrics.items() if k != "explanation"}
+    ml_market.execute(update(MLPrediction).values(explanation=None))
+    ml_market.flush()
+    ml_market.expire_all()
+    assert error("volatility/TCS.NS") == "NO_EXPLANATION"
+    old = client.get(f"/api/v1/ml/models/{model.id}/explanation", headers=user_headers).json()
+    assert old["available"] is False and "retrain" in old["message"]
 
 
 def test_untrained_task_says_so(client: TestClient, user_headers: dict[str, str]) -> None:

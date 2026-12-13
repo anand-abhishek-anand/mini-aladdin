@@ -102,6 +102,78 @@ class MLModelDetail(MLModelSummary):
     limitations: list[str]
 
 
+class FeatureImportance(BaseModel):
+    name: str
+    description: str
+    group: str
+    mean_abs_shap: float  # on the model's additive scale (log volatility or log-odds)
+    typical_effect: float  # the same as a relative effect: 0.08 = typically moves it by 8%
+    share: float  # of the total over all features
+    direction: float | None  # rank correlation of value and SHAP: + higher raises the output
+    loss_increase: float  # out-of-sample loss added by shuffling this feature
+    folds_helped: int
+
+
+class GroupImportance(BaseModel):
+    key: str
+    label: str
+    mean_abs_shap: float
+    typical_effect: float
+    loss_increase: float
+    folds_helped: int
+
+
+class GlobalExplanation(BaseModel):
+    model: MLModelSummary
+    available: bool
+    message: str | None
+    effect_on: str  # what the multipliers apply to
+    base_value: float | None = None  # the model's average output, in output units
+    rows: int | None = None
+    start: date | None = None
+    end: date | None = None
+    permutation_metric: str | None = None
+    permutation_folds: int | None = None
+    groups: list[GroupImportance] = []
+    features: list[FeatureImportance] = []
+    notes: list[str] = []
+
+
+class FeatureContribution(BaseModel):
+    name: str
+    description: str
+    group: str
+    value: float
+    percentile: float  # share of last year's stock-days at or below this value
+    shap: float
+    effect: float  # exp(shap) - 1
+
+
+class GroupContribution(BaseModel):
+    key: str
+    label: str
+    shap: float
+    effect: float
+
+
+class LocalExplanation(BaseModel):
+    """base_value x product of (1 + effect) = prediction (for odds: base odds -> odds)."""
+
+    task: str
+    symbol: str
+    name: str
+    as_of: date
+    model: MLModelSummary
+    prediction: float
+    effect_on: str
+    base_value: float
+    base_raw: float
+    output_raw: float
+    groups: list[GroupContribution]
+    features: list[FeatureContribution]
+    notes: list[str]
+
+
 class PredictionRow(BaseModel):
     symbol: str
     name: str

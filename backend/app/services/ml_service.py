@@ -25,6 +25,7 @@ from app.core.config import Settings
 from app.core.errors import InsufficientDataError, NotFoundError
 from app.core.logging import request_id_ctx
 from app.engines.market_data.calendar import expected_latest_trading_day
+from app.explainability import engine as xai
 from app.ml import models as m
 from app.ml import training
 from app.ml.features import FEATURE_DESCRIPTIONS, FEATURES, build_dataset
@@ -36,7 +37,13 @@ from app.repositories import market_repository as market_repo
 from app.repositories import ml_repository as repo
 from app.schemas.ml import (
     CandidateScore,
+    FeatureContribution,
+    FeatureImportance,
     FoldOut,
+    GlobalExplanation,
+    GroupContribution,
+    GroupImportance,
+    LocalExplanation,
     MLModelDetail,
     MLModelSummary,
     PredictionRow,
@@ -65,6 +72,11 @@ LIMITATIONS = [
     "Stocks in today's universe survived to today (survivorship bias).",
     "Transaction costs, liquidity and taxes are ignored: a forecast is not a trading signal.",
     "Educational prototype, not investment advice.",
+]
+EXPLANATION_NOTES = [
+    "Explanations describe the model, not the market: a large effect is not a cause.",
+    "Features in the same family carry overlapping information, so how the credit is split "
+    "between them is partly arbitrary; the family totals are more reliable.",
 ]
 
 
@@ -255,6 +267,14 @@ class MLService:
             ],
             "validation": validation,
             "data": data_info,
+            # What the chosen model relies on. Stored for a model that failed the deploy rule
+            # too: seeing what a failed model leaned on is useful, its forecasts are not.
+            "explanation": {
+                "shap": xai.global_shap(_learned(final.predictor), xai.recent_rows(dataset)),
+                "permutation": xai.permutation_importance(
+                    dataset, evaluation, best.candidate.name, seed
+                ),
+            },
         }
         params = {
             "task": spec.key,
@@ -369,9 +389,10 @@ class MLService:
         if latest.empty:
             return 0
         values = training.to_prediction(spec, predictor.predict(latest[list(FEATURES)]))
+        explanations = xai.local_explanations(_learned(predictor), latest, xai.recent_rows(dataset))
         rows = []
-        for (_, symbol), value, (_, feats) in zip(
-            latest.index, values, latest.iterrows(), strict=True
+        for (_, symbol), value, (_, feats), explanation in zip(
+            latest.index, values, latest.iterrows(), explanations, strict=True
         ):
             details: dict[str, Any] = {"synthetic": data.synthetic, "source": data.source}
             if spec.kind is m.TaskKind.REGRESSION:
@@ -387,6 +408,7 @@ class MLService:
                     horizon_days=spec.horizon,
                     prediction=float(value),
                     details=details,
+                    explanation=explanation,
                 )
             )
         repo.replace_predictions(self.session, model.id, as_of, rows)
@@ -497,6 +519,122 @@ class MLService:
             limitations=LIMITATIONS,
         )
 
+    # ------------------------------------------------------------------ explanations
+    def global_explanation(self, model_id: uuid.UUID) -> GlobalExplanation:
+        row = repo.get_model(self.session, model_id)
+        if row is None:
+            raise NotFoundError("Model not found", code="MODEL_NOT_FOUND")
+        spec = next(s for s in m.TASKS.values() if s.model_name == row.name)
+        stored = row.metrics.get("explanation")
+        if stored is None:
+            return GlobalExplanation(
+                model=_summary(row),
+                available=False,
+                message="This version was trained before explanations were added: retrain it.",
+                effect_on=_effect_on(spec),
+            )
+        shap, permutation = stored["shap"], stored["permutation"]
+        total = sum(f["mean_abs_shap"] for f in shap["features"].values())
+        features = [
+            FeatureImportance(
+                name=name,
+                description=FEATURE_DESCRIPTIONS.get(name, ""),
+                group=xai.FEATURE_GROUPS[name],
+                mean_abs_shap=f["mean_abs_shap"],
+                typical_effect=xai.effect(f["mean_abs_shap"]),
+                share=f["mean_abs_shap"] / total if total else 0.0,
+                direction=f["direction"],
+                **permutation["features"][name],
+            )
+            for name, f in shap["features"].items()
+        ]
+        groups = [
+            GroupImportance(
+                key=key,
+                label=xai.GROUP_LABELS[key],
+                mean_abs_shap=g["mean_abs_shap"],
+                typical_effect=xai.effect(g["mean_abs_shap"]),
+                **permutation["groups"][key],
+            )
+            for key, g in shap["groups"].items()
+        ]
+        return GlobalExplanation(
+            model=_summary(row),
+            available=True,
+            message=None
+            if row.metrics.get("beats_baseline")
+            else (
+                "This model failed the deploy rule. This shows what it relied on, not what "
+                "predicts the market."
+            ),
+            effect_on=_effect_on(spec),
+            base_value=xai.to_output(spec.kind, shap["base"]),
+            rows=shap["rows"],
+            start=shap["start"],
+            end=shap["end"],
+            permutation_metric=permutation["metric"],
+            permutation_folds=permutation["folds"],
+            groups=sorted(groups, key=lambda g: -g.mean_abs_shap),
+            features=sorted(features, key=lambda f: -f.mean_abs_shap),
+            notes=EXPLANATION_NOTES,
+        )
+
+    def local_explanation(self, task: str, symbol: str) -> LocalExplanation:
+        spec = self._spec(task)
+        deployed = repo.deployed(self.session, spec.model_name)
+        if deployed is None:
+            raise NotFoundError(
+                "No model is deployed for this task, so there is no forecast to explain",
+                code="NO_DEPLOYED_MODEL",
+            )
+        found = repo.latest_prediction(self.session, deployed.id, symbol)
+        if found is None:
+            missing = {
+                **deployed.metrics.get("data", {}).get("excluded", {}),
+                **deployed.metrics.get("latest_forecast", {}).get("missing", {}),
+            }
+            reason = missing.get(symbol.upper(), "it is not in the model's stock universe")
+            raise NotFoundError(f"No forecast for {symbol.upper()}: {reason}", code="NO_FORECAST")
+        pred, inst = found
+        if pred.explanation is None:
+            raise NotFoundError(
+                "This forecast was stored before explanations were added; the next forecast "
+                "run (nightly, or 'python -m app.cli predict') adds one",
+                code="NO_EXPLANATION",
+            )
+        stored = pred.explanation
+        features = [
+            FeatureContribution(
+                name=name,
+                description=FEATURE_DESCRIPTIONS.get(name, ""),
+                group=xai.FEATURE_GROUPS[name],
+                effect=xai.effect(f["shap"]),
+                **f,
+            )
+            for name, f in stored["features"].items()
+        ]
+        groups = []
+        for key, label in xai.GROUP_LABELS.items():
+            total = sum(f.shap for f in features if f.group == key)
+            groups.append(
+                GroupContribution(key=key, label=label, shap=total, effect=xai.effect(total))
+            )
+        return LocalExplanation(
+            task=spec.key,
+            symbol=inst.symbol,
+            name=inst.name,
+            as_of=pred.as_of_date,
+            model=_summary(deployed),
+            prediction=pred.prediction,
+            effect_on=_effect_on(spec),
+            base_value=xai.to_output(spec.kind, stored["base"]),
+            base_raw=stored["base"],
+            output_raw=stored["output"],
+            groups=sorted(groups, key=lambda g: -abs(g.shap)),
+            features=sorted(features, key=lambda f: -abs(f.shap)),
+            notes=EXPLANATION_NOTES,
+        )
+
     def _last_market_date(self) -> date | None:
         """Newest *final* NIFTY 50 bar (a mid-session bar for today does not count)."""
         benchmark = market_repo.get_benchmark_instrument(self.session, BENCHMARK)
@@ -507,6 +645,18 @@ class MLService:
         )
         latest = dates.get(benchmark.id)
         return None if latest is None else min(latest, self.cutoff())
+
+
+def _learned(predictor: m.Predictor) -> m.Learned:
+    if not isinstance(predictor, m.Learned):
+        raise TypeError("only learned models are explained, never baselines")
+    return predictor
+
+
+def _effect_on(spec: m.TaskSpec) -> str:
+    if spec.kind is m.TaskKind.REGRESSION:
+        return "forecast volatility"
+    return "odds of beating NIFTY 50"
 
 
 def _missing_reasons(data: MarketData, as_of: date, have: set[str]) -> dict[str, str]:

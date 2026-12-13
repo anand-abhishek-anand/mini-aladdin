@@ -3,9 +3,11 @@ import { useEffect } from 'react'
 
 import type { ApiError } from '../../api/client'
 import {
+  getForecastExplanation,
   getJob,
   getMLModel,
   getMLTasks,
+  getModelExplanation,
   getPredictions,
   listMLModels,
   trainModels,
@@ -13,6 +15,8 @@ import {
 import type {
   JobAccepted,
   JobStatus,
+  MLGlobalExplanation,
+  MLLocalExplanation,
   MLModelDetail,
   MLModelSummary,
   MLTaskInfo,
@@ -49,6 +53,20 @@ export function useMLModels(task: MLTaskKey) {
   return useQuery<MLModelSummary[], ApiError>({
     queryKey: ['ml', 'models', 'list', task],
     queryFn: () => listMLModels(task),
+  })
+}
+
+export function useModelExplanation(id: string) {
+  return useQuery<MLGlobalExplanation, ApiError>({
+    queryKey: ['ml', 'models', 'explanation', id],
+    queryFn: () => getModelExplanation(id),
+  })
+}
+
+export function useForecastExplanation(task: MLTaskKey, symbol: string) {
+  return useQuery<MLLocalExplanation, ApiError>({
+    queryKey: ['ml', 'explanations', task, symbol],
+    queryFn: () => getForecastExplanation(task, symbol),
   })
 }
 
