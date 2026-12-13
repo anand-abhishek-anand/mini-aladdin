@@ -100,6 +100,8 @@ class OptimizationResult(CreatedAtMixin, Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     portfolio_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("portfolios.id", ondelete="CASCADE"))
+    # One run compares several methods: one row each, sharing this id.
+    run_group: Mapped[uuid.UUID] = mapped_column(index=True)
     method: Mapped[OptimizationMethod] = mapped_column(
         enum_column(OptimizationMethod, "optimization_method", 32)
     )
@@ -112,6 +114,8 @@ class OptimizationResult(CreatedAtMixin, Base):
     data_start: Mapped[date | None]
     data_end: Mapped[date | None]
     status: Mapped[RunStatus] = mapped_column(enum_column(RunStatus, "opt_run_status", 16))
+    # The whole run as returned by the API, on its EQUAL_WEIGHT row only.
+    report: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     error_message: Mapped[str | None] = mapped_column(Text)
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")

@@ -101,8 +101,10 @@ erDiagram
             jsonb result }
     optimization_results { uuid id PK
             uuid portfolio_id FK
+            uuid run_group
             string method
-            jsonb weights }
+            jsonb weights
+            jsonb report }
     ml_predictions { bigint id PK
             uuid model_id FK
             int instrument_id FK
@@ -228,6 +230,11 @@ level; `confidence_level` is NULL when several were requested) and `RISK_DECOMPO
 `result` holds the full report as returned by the API (`GET .../risk/var/latest` reads it back).
 A stress run writes one `STRESS_TEST` row. `parameters.headline` is the one-line summary shown in
 the run history; Monte Carlo seeds are stored in `parameters.seed`.
+
+Milestone 8: an optimisation run writes one `optimization_results` row per method that has an answer,
+sharing `run_group`, with its limits (`constraints`), `inputs`, `weights` and estimates. The
+`EQUAL_WEIGHT` row always exists and also stores the whole API response in `report` (NULL on the
+others).
 
 ### `ml_models` (used from Milestone 6)
 One row per trained model version: unique `(name, version)` (`volatility_20d`,

@@ -727,6 +727,124 @@ export interface MLTaskPredictions {
   limitations: string[]
 }
 
+// --- Portfolio optimisation (Milestone 8) ----------------------------------------------------
+
+export interface OptimizationRequest {
+  symbols: string[]
+  max_weight: number
+  min_weight: number
+  max_sector: number | null
+  max_turnover: number | null
+  window_days: 252 | 504 | 756
+  cost_rate: number
+}
+
+interface OptimizationStock {
+  symbol: string
+  name: string
+  sector: string | null
+}
+
+export interface OptimizationUniverse {
+  as_of: string
+  invested_value: string
+  cash: string
+  holdings: (OptimizationStock & { weight: number; market_value: string })[]
+  candidates: OptimizationStock[]
+}
+
+export interface OptimizedPortfolio {
+  method: string
+  label: string
+  description: string
+  available: boolean
+  reason: string | null
+  adjusted: boolean
+  expected_return: number | null
+  volatility: number | null
+  sharpe: number | null
+  effective_holdings: number | null
+  turnover: number | null
+  traded_amount: string | null
+  cost_amount: string | null
+  positions: {
+    symbol: string
+    weight: number
+    change: number
+    trade_amount: string
+    risk_share: number
+  }[]
+}
+
+export interface OptimizationStrategy {
+  method: string
+  label: string
+  annual_return: number
+  volatility: number
+  sharpe: number | null
+  sharpe_error: number | null
+  max_drawdown: number
+  average_turnover: number | null
+  total_cost: number | null
+  promised_return: number | null
+  promised_volatility: number | null
+  relaxed_turnover: number
+  fallbacks: number
+}
+
+export interface OptimizationBacktest {
+  available: boolean
+  reason: string | null
+  start: string | null
+  end: string | null
+  days: number
+  rebalances: number
+  rebalance_days: number
+  strategies: OptimizationStrategy[]
+  curve_dates: string[]
+  curves: Record<string, number[]>
+}
+
+export interface OptimizationReport {
+  portfolio_id: string
+  run_group: string
+  created_at: string
+  price_source: string
+  prices_synthetic: boolean
+  as_of: string
+  invested_value: string
+  cash: string
+  request: OptimizationRequest
+  risk_free_rate: number
+  data_start: string
+  data_end: string
+  observations: number
+  mean_shrinkage: number
+  covariance_shrinkage: number
+  assets: (OptimizationStock & {
+    held: boolean
+    current_weight: number
+    expected_return: number
+    sample_return: number
+    return_error: number
+    volatility: number
+  })[]
+  current: OptimizedPortfolio
+  portfolios: OptimizedPortfolio[]
+  frontier: { volatility: number; expected_return: number }[]
+  backtest: OptimizationBacktest
+  warnings: string[]
+  assumptions: string[]
+  limitations: string[]
+}
+
+export interface OptimizationRunSummary {
+  run_group: string
+  created_at: string
+  stocks: number
+  headline: string
+}
+
 // --- Explainability (Milestone 7) -----------------------------------------------------------
 
 export interface MLGroupImportance {

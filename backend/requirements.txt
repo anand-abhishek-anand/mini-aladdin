@@ -25,3 +25,5 @@ mlflow-skinny==3.18.0       # MLflow client: experiment tracking + model registr
 skops==0.16.0               # safe scikit-learn model files (no pickle) used by MLflow
 # --- Milestone 7: explainability ---
 shap==0.54.1                # SHAP values for tree and linear models
+# --- Milestone 8: portfolio optimisation ---
+clarabel==0.11.1            # interior-point solver for convex problems with limits

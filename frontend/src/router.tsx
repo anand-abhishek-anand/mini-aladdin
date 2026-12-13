@@ -25,6 +25,9 @@ const loadPredictions = async () => ({
 const loadRisk = async () => ({
   Component: (await import('./features/risk/RiskPage')).RiskPage,
 })
+const loadOptimization = async () => ({
+  Component: (await import('./features/optimization/OptimizationPage')).OptimizationPage,
+})
 
 export const routes: RouteObject[] = [
   {
@@ -45,6 +48,7 @@ export const routes: RouteObject[] = [
           { path: 'portfolios/:portfolioId', lazy: loadPortfolio },
           { path: 'portfolios/:portfolioId/performance', lazy: loadPerformance },
           { path: 'portfolios/:portfolioId/risk', lazy: loadRisk },
+          { path: 'portfolios/:portfolioId/optimization', lazy: loadOptimization },
           { path: 'predictions', lazy: loadPredictions },
         ],
       },

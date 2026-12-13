@@ -220,7 +220,7 @@ class RiskService:
             raise NotFoundError("Portfolio not found", code="PORTFOLIO_NOT_FOUND")
         return portfolio
 
-    def _book(self, portfolio_id: uuid.UUID, price_source: str | None) -> Book:
+    def book(self, portfolio_id: uuid.UUID, price_source: str | None) -> Book:
         portfolio = self._portfolio(portfolio_id)
         provider = self.registry.get(price_source)
         today = self.now().astimezone(IST).date()
@@ -332,7 +332,7 @@ class RiskService:
     # --- VaR ------------------------------------------------------------------------------------
 
     def value_at_risk(self, portfolio_id: uuid.UUID, request: VaRRequest) -> RiskReport:
-        book = self._book(portfolio_id, request.price_source)
+        book = self.book(portfolio_id, request.price_source)
         history = self._history(book, request.lookback_days)
         weights = book.weights()
         h = request.horizon_days
@@ -739,7 +739,7 @@ class RiskService:
     def scenario_library(
         self, portfolio_id: uuid.UUID, price_source: str | None = None
     ) -> ScenarioLibrary:
-        book = self._book(portfolio_id, price_source)
+        book = self.book(portfolio_id, price_source)
         library = [
             _scenario_out(s, "price")
             for s in stress_engine.builtin_scenarios(book.positions[0].instrument.symbol)
@@ -771,7 +771,7 @@ class RiskService:
         )
 
     def stress(self, portfolio_id: uuid.UUID, request: StressRequest) -> StressReport:
-        book = self._book(portfolio_id, request.price_source)
+        book = self.book(portfolio_id, request.price_source)
         h = request.horizon_days
         builtin = {
             s.key: s for s in stress_engine.builtin_scenarios(book.positions[0].instrument.symbol)

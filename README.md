@@ -9,7 +9,7 @@ in one integrated prototype.
 > Inspired by the *categories* of capability in institutional platforms. No proprietary code,
 > branding or interfaces are used.
 
-**Status:** Milestones 1–7 complete (foundation, market data, portfolios, analytics, risk, ML, explainability). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Status:** Milestones 1–8 complete (foundation, market data, portfolios, analytics, risk, ML, explainability, optimisation). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
 
@@ -18,7 +18,7 @@ in one integrated prototype.
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, TanStack Query, Axios |
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic |
 | Database | PostgreSQL 17 (+ pgvector), via Docker |
-| Analytics and ML | pandas, NumPy, scikit-learn, XGBoost, SHAP, MLflow (Redis + Celery for background jobs) |
+| Analytics and ML | pandas, NumPy, scikit-learn, XGBoost, SHAP, Clarabel, MLflow (Redis + Celery for background jobs) |
 | Later milestones | LangGraph, Ollama, MCP |
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Schema: [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) ·
@@ -184,6 +184,20 @@ relies on** compares what the model uses (SHAP) with what improves forecasts on 
 Models trained before Milestone 7 have no explanations: retrain once (Predictions page as an admin,
 or `python -m app.cli train-models`). API: `GET /api/v1/ml/models/{id}/explanation` and
 `GET /api/v1/ml/explanations/{task}/{symbol}`. See `docs/learning/07-explainability.md`.
+
+## Other ways to weight the same money (Milestone 8)
+
+A portfolio's **Optimise** page compares today's weights with equal weight, minimum variance, risk
+parity and maximum Sharpe, over your holdings plus any NSE stocks you add. Limits: most and least per
+stock, most per sector, turnover. Impossible limits are refused with the reason.
+
+Estimates are shrunk (James-Stein returns, Ledoit-Wolf covariance) and shown with their errors. A
+walk-forward test re-optimises every quarter using only earlier prices, charges trading costs
+(default 0.15% per rupee traded) and shows what each method **promised** next to what it
+**delivered**. Nothing is ever traded.
+
+API (owner only): `POST /api/v1/portfolios/{id}/optimization`, `GET .../optimization/universe`,
+`/latest`, `/runs`, `/runs/{run_group}`. See `docs/learning/08-optimisation.md`.
 
 ## Market data (Milestone 2)
 

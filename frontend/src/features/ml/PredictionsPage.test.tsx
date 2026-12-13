@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as mlApi from '../../api/ml'
 import { session } from '../../auth/session'
@@ -145,6 +145,10 @@ const DETAIL: MLModelDetail = {
   assumptions: [],
   limitations: [],
 }
+
+beforeAll(async () => {
+  await import('./PredictionsPage') // lazy route: warm the module once
+})
 
 beforeEach(() => {
   vi.resetAllMocks()

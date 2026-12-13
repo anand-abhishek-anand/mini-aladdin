@@ -14,6 +14,11 @@ from app.models import DailyPrice, Instrument, MLModel, MLPrediction
 from app.models.enums import Exchange, InstrumentType, MLModelStatus
 
 
+def company_key(instrument: Instrument) -> str:
+    """The same for both listings of one company (RELIANCE.NS and RELIANCE.BO)."""
+    return instrument.isin or instrument.symbol.rsplit(".", 1)[0]
+
+
 def equity_universe(session: Session, source: str) -> tuple[list[Instrument], list[Instrument]]:
     """(included, duplicates): active equities with prices from `source`, one listing per company.
 
@@ -34,7 +39,7 @@ def equity_universe(session: Session, source: str) -> tuple[list[Instrument], li
     by_company: dict[str, Instrument] = {}
     duplicates: list[Instrument] = []
     for inst in sorted(rows, key=lambda i: (i.exchange is not Exchange.NSE, i.symbol)):
-        key = inst.isin or inst.symbol.rsplit(".", 1)[0]
+        key = company_key(inst)
         if key in by_company:
             duplicates.append(inst)
         else:

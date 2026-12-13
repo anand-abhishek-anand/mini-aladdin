@@ -106,7 +106,14 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] API (`/ml/models/{id}/explanation`, `/ml/explanations/{task}/{symbol}`), Predictions page ("Why?" per stock, "What the model relies on")
   - [x] Teaching note 07
   - [ ] Deferred: choosing inputs from importance (needs nested walk-forward), SHAP interaction values, phone layout of the whole app (M10)
-- [ ] M8 Optimisation
+- [x] **M8 Optimisation**
+  - [x] Equal weight, minimum variance, risk parity, maximum Sharpe and the efficient frontier; convex solver (Clarabel) checked against closed forms, random allowed portfolios and SLSQP
+  - [x] Holdings plus picked NSE stocks; long-only, fully invested; stock cap and minimum, sector cap, turnover limit; impossible limits explained
+  - [x] Shrunk inputs: Ledoit-Wolf covariance, James-Stein (Jorion) returns, shown with their standard errors
+  - [x] Quarterly walk-forward test after trading costs against today's weights and NIFTY 50; promised vs delivered
+  - [x] Stored runs (one row per method, shared `run_group`), API, Optimise page
+  - [x] Teaching note 08
+  - [ ] Deferred: standard errors for the *difference* between two strategies in the app, Black-Litterman views, capital-gains tax, whole-share rounding, exports (M10)
 - [ ] M9 AI assistant, RAG, MCP
 - [ ] M10 Frontend pages + reports
 - [ ] M11 Security hardening, CI/CD, deployment, documentation

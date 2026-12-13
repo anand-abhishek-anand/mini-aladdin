@@ -17,5 +17,6 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    hookTimeout: 60_000, // page modules are imported in beforeAll; charts load slowly on a busy machine
   },
 })

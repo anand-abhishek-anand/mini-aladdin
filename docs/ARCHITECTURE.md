@@ -127,7 +127,7 @@ mini-aladdin/
 │   │   │   ├── portfolio/          # ledger replay, cost basis, P&L
 │   │   │   ├── analytics/          # returns, TWR/MWRR, ratios, attribution
 │   │   │   ├── risk/               # VaR/CVaR, stress, decomposition
-│   │   │   └── optimization/       # min-var, max-Sharpe, risk parity, frontier
+│   │   │   └── optimization/       # estimates (shrinkage), optimizer (limits, frontier), backtest (walk-forward)
 │   │   ├── ml/                     # features, training, walk-forward, registry
 │   │   ├── explainability/         # SHAP values, permutation importance
 │   │   ├── ai/
