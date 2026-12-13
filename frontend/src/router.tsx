@@ -28,6 +28,18 @@ const loadRisk = async () => ({
 const loadOptimization = async () => ({
   Component: (await import('./features/optimization/OptimizationPage')).OptimizationPage,
 })
+const loadAssistant = async () => ({
+  Component: (await import('./features/assistant/AssistantPage')).AssistantLayout,
+})
+const loadAsk = async () => ({
+  Component: (await import('./features/assistant/AssistantPage')).AskPage,
+})
+const loadDocuments = async () => ({
+  Component: (await import('./features/assistant/DocumentsPage')).DocumentsPage,
+})
+const loadConnect = async () => ({
+  Component: (await import('./features/assistant/ConnectPage')).ConnectPage,
+})
 
 export const routes: RouteObject[] = [
   {
@@ -50,6 +62,15 @@ export const routes: RouteObject[] = [
           { path: 'portfolios/:portfolioId/risk', lazy: loadRisk },
           { path: 'portfolios/:portfolioId/optimization', lazy: loadOptimization },
           { path: 'predictions', lazy: loadPredictions },
+          {
+            path: 'assistant',
+            lazy: loadAssistant,
+            children: [
+              { index: true, lazy: loadAsk },
+              { path: 'documents', lazy: loadDocuments },
+              { path: 'connect', lazy: loadConnect },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

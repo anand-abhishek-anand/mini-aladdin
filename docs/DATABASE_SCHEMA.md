@@ -22,6 +22,11 @@ erDiagram
     instruments ||--o{ holdings : ""
     instruments ||--o| benchmarks : "is index of"
     ml_models ||--o{ ml_predictions : "forecasts"
+    users ||--o{ documents : "uploads"
+    documents ||--o{ document_chunks : "passages"
+    users ||--o{ conversations : ""
+    conversations ||--o{ chat_messages : ""
+    users ||--o{ api_tokens : "MCP"
     instruments ||--o{ ml_predictions : ""
     transactions ||--o{ cash_ledger_entries : "creates"
     transactions |o--o| transactions : "reverses"
@@ -261,6 +266,22 @@ One row per issued refresh token: `user_id`, `family_id` (one login session), `t
 (rotation chain), `user_agent`, `ip_address`. Presenting a revoked token revokes its whole family
 (reuse detection).
 
+### `documents`, `document_chunks` (Milestone 9)
+A searchable file: `owner_id` (**NULL = teaching note, visible to everyone**), `title`, `filename`,
+`sha256` (unique per owner; NULL owners count as equal), `pages`, `chunk_count`. The file itself is not
+kept, only its passages: `position`, `page`, `heading`, `text` and `search`, a generated `tsvector`
+(heading weighted above text) with a GIN index.
+
+### `conversations`, `chat_messages` (Milestone 9)
+`chat_messages.role` is `USER` or `ASSISTANT`. An answer's `details` holds its tool calls with their
+results, the passages it cites and the outcome of the number check. It is `JSON`, not `JSONB`, because
+JSONB reorders keys and the results are shown in the order written. Deleting a portfolio keeps the
+conversation (`portfolio_id` becomes NULL).
+
+### `api_tokens` (Milestone 9)
+For MCP only: `name`, `prefix` (first 10 characters, to recognise it), `token_hash` (SHA-256, unique;
+the token is never stored), `expires_at`, `revoked_at`, `last_used_at`.
+
 ### `audit_logs`
 Append-only: who (`user_id`), what (`action`, `entity_type`, `entity_id`), details (JSONB),
 `request_id`, `ip_address`, when. Indexed by `(entity_type, entity_id)` and `(user_id, created_at)`.
@@ -268,5 +289,4 @@ Append-only: who (`user_id`), what (`action`, `entity_type`, `entity_id`), detai
 ### Added in later phases
 `data_sync_runs` (Milestone 2), `refresh_tokens` (Milestone 3) and `ml_predictions` (Milestone 6) are now in place.
 Still to come: `charge_schedules` (brokerage/STT/GST/stamp duty with effective dates; deferred
-from Milestone 3, where fees and taxes are entered per trade),
-`documents` / `document_chunks` with pgvector (Phase 10).
+from Milestone 3, where fees and taxes are entered per trade).

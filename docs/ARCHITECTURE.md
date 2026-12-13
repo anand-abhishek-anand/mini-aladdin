@@ -46,14 +46,14 @@ flowchart LR
     end
 
     subgraph Infra
-        PG[(PostgreSQL<br/>+ pgvector)]
+        PG[(PostgreSQL<br/>+ full-text search)]
         RD[(Redis<br/>cache + broker)]
         WK[Celery worker<br/>sync · training · reports]
         MLF[MLflow<br/>tracking + registry]
-        OLL[Ollama<br/>local LLM + embeddings]
     end
 
     YF[(Yahoo Finance<br/>unofficial)]
+    GEM[(Google Gemini<br/>user's own key)]
 
     UI -- HTTPS JSON / JWT --> API
     MCPC -- stdio / HTTP --> MCPS
@@ -61,8 +61,8 @@ flowchart LR
     API --> AG
     AG --> TOOLS --> Domain
     MCPS --> TOOLS
-    AG --> RAG --> PG
-    AG --> OLL
+    TOOLS --> RAG --> PG
+    AG -- name and email masked --> GEM
     Domain --> REPO --> PG
     MD --> PROV --> YF
     Domain -. enqueue .-> RD --> WK
@@ -83,6 +83,7 @@ The rules below keep the monolith from turning into a tangle:
 | **Services orchestrate** | A service loads data through repositories, calls engines, persists results, and writes audit logs inside one DB transaction. |
 | **Providers are adapters** | Every external data source implements one `MarketDataProvider` interface. Swapping Yahoo for a licensed vendor is a new adapter, not a rewrite. |
 | **One tool registry** | AI tools are thin typed wrappers around services. The LangGraph agent and the MCP server both use the **same** registry, so there is one source of truth and one set of authorization checks. |
+| **Text that can be hostile never meets the power to act** | The model that calls tools is told only how many passages were found; the model that reads them has no tools. MCP clients are outside this wall, so no tool may change or delete data. |
 | **LLM never computes numbers** | The LLM chooses tools and writes explanations. Every number in an answer comes from a tool result, and a verification node checks this. |
 | **Async work via queue** | Long jobs (market sync, ML training, PDF reports) are queued to Celery via Redis; the API returns a job id that the UI polls. Monte Carlo VaR stays inline: 200,000 paths take about 3 s. |
 
@@ -169,8 +170,8 @@ mini-aladdin/
 | Passwords | Argon2id (`argon2-cffi`) | Current OWASP recommendation, memory-hard | bcrypt |
 | Auth | JWT access token (short-lived) + refresh token | Stateless API, works for SPA and MCP | Server sessions |
 | Background jobs | Celery + Redis | Retries, scheduling (beat), well documented | RQ, Dramatiq, APScheduler |
-| Vector store | pgvector | Reuses PostgreSQL: one backup, row-level ownership filtering with plain SQL | Chroma (separate store) |
-| LLM | Ollama (local) behind a small provider interface | Free, private, no API key | Hosted APIs |
+| Document search | PostgreSQL full-text search, weighted by word rarity | No model download, one database, ownership filtered in the same SQL. Matches words, not meanings | pgvector + an embedding model, Chroma |
+| LLM | Google Gemini over REST, behind a small interface (`ChatModel`) | The development laptop (6 GB RAM, no GPU) cannot run a capable local model. Costs privacy: see README, "What is sent to Google" | Ollama (local, private, needs about 8 GB) |
 | ML tracking | MLflow | Experiments, artifacts, model registry | Weights & Biases |
 
 ## 5. External dependencies and credentials
@@ -181,7 +182,7 @@ mini-aladdin/
 | Yahoo Finance via `yfinance` | Phase 2 | None | Unofficial; may rate-limit or change without notice. A **deterministic demo dataset**, clearly flagged `is_synthetic=true`, is used for tests and offline development |
 | Redis 7 | Phase 2 | None locally | Cache + Celery broker |
 | MLflow | Phase 6 | None locally | Runs in Docker: metadata in its own `mlflow` database in the project PostgreSQL, model files on the `mlflow_artifacts` volume, served through the MLflow server; job execution off (~400 MB) |
-| Ollama | Phase 9 | None | Install from ollama.com; models such as `qwen2.5:7b` (chat/tool calling) and `nomic-embed-text` (embeddings). Needs about 8 GB RAM |
+| Google Gemini | Phase 9 | Your own key in `.env` (`GEMINI_API_KEY`) | Free tier with request limits; Google may use the text sent. Optional: without a key only the assistant is off |
 | Cloud host | Phase 17 | Your account | e.g. Render / Railway / a VM; decided at deployment time |
 
 Secrets live only in `.env` (git-ignored). `.env.example` documents every variable with safe

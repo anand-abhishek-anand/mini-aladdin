@@ -14,7 +14,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.routing import Route
 
+from app.ai.mcp.server import McpEndpoint
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
@@ -34,6 +36,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_format)
 
+    mcp = McpEndpoint(settings)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logger.info(
@@ -42,7 +46,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.app_version,
             settings.environment.value,
         )
-        yield
+        async with mcp.manager.run():
+            yield
         logger.info("shutting down")
 
     app = FastAPI(
@@ -68,6 +73,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_middleware(app)
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+    # Not a normal router: MCP is its own protocol, with its own tokens (token_service).
+    # A Route, not mount(): mount would answer /mcp with a redirect to /mcp/.
+    app.router.routes.append(Route(f"{settings.api_v1_prefix}/mcp", mcp, include_in_schema=False))
+    app.state.mcp = mcp
 
     @app.get("/", include_in_schema=False)
     def root() -> dict[str, str]:

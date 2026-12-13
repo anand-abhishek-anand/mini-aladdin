@@ -6,7 +6,7 @@
 
 services:
   db:
-    # PostgreSQL 17 with the pgvector extension pre-installed (used by RAG in Milestone 9).
+    # PostgreSQL 17 with the pgvector extension pre-installed (not used so far).
     image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
@@ -68,6 +68,8 @@ services:
       MLFLOW_TRACKING_URI: http://mlflow:5000
       GIT_PYTHON_REFRESH: quiet          # MLflow probes git for source versions; the image has none
       MLFLOW_DISABLE_AGENT_HINT: "1"
+    volumes:
+      - ./docs/learning:/docs/learning:ro   # teaching notes the assistant can search
     depends_on: &container-deps
       db:
         condition: service_healthy

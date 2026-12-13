@@ -21,7 +21,7 @@ Yahoo prices, 5 Dec 2025 to 4 Dec 2026.
 ## 1. What a VaR number says
 
 > Historical: with 95% confidence, the loss over 1 trading day should not exceed **₹9,770**
-> (1.96%). On the worst 5% of outcomes it is larger, averaging **₹13,663** (CVaR).
+> (1.96%). On the worst 5% of outcomes it is larger, averaging **₹13,663** (CVaR, also called Expected Shortfall).
 
 Read it as: "on 19 days out of 20, the day's loss stays below ₹9,770; on the 20th it is worse,
 ₹13,663 on average." Three things are fixed in that sentence and must always be stated:

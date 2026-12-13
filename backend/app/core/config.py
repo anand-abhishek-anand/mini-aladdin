@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import time
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -101,6 +102,28 @@ class Settings(BaseSettings):
     ml_test_days: int = Field(default=63, ge=5, le=252)  # each walk-forward test block: ~1 quarter
     ml_random_seed: int = 42
 
+    # --- AI assistant (Milestone 9) --------------------------------------------------------
+    # Google Gemini key (https://aistudio.google.com/apikey). Empty: the assistant is off, and
+    # nothing is ever sent. On the free tier Google may use prompts to improve its products.
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = Field(default="gemini-3.5-flash-lite", pattern=r"^[a-z0-9.\-]+$")
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    llm_timeout_seconds: float = Field(default=45, gt=0, le=110)  # nginx gives up at 120
+    assistant_max_tool_rounds: int = Field(default=3, ge=1, le=6)
+    # The teaching notes everyone can search. Docker mounts them elsewhere.
+    learning_notes_dir: str = str(Path(__file__).resolve().parents[3] / "docs" / "learning")
+    upload_max_bytes: int = Field(default=5_000_000, ge=1_000, le=50_000_000)
+    upload_max_pages: int = Field(default=300, ge=1, le=2_000)
+    upload_max_documents: int = Field(default=20, ge=1, le=1_000)  # per user
+    # Host headers the MCP endpoint accepts (DNS-rebinding protection). ":*" = any port; the bare
+    # names are needed too, because nginx passes the host on without its port.
+    mcp_allowed_hosts: Annotated[list[str], NoDecode] = [
+        "localhost",
+        "localhost:*",
+        "127.0.0.1",
+        "127.0.0.1:*",
+    ]
+
     # --- Market data (Milestone 2). Assumptions are configuration, not code. ---------------
     market_data_provider: str = Field(default="yfinance", pattern="^(yfinance|demo)$")
     market_data_default_history_years: int = Field(default=5, ge=1, le=30)
@@ -125,7 +148,12 @@ class Settings(BaseSettings):
     redis_url: str | None = None
     cache_ttl_seconds: int = Field(default=600, ge=1)
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("gemini_api_key", mode="before")
+    @classmethod
+    def _blank_key(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @field_validator("cors_origins", "mcp_allowed_hosts", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
         if isinstance(value, str):

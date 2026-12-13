@@ -9,7 +9,7 @@ in one integrated prototype.
 > Inspired by the *categories* of capability in institutional platforms. No proprietary code,
 > branding or interfaces are used.
 
-**Status:** Milestones 1–8 complete (foundation, market data, portfolios, analytics, risk, ML, explainability, optimisation). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Status:** Milestones 1–9 complete (foundation, market data, portfolios, analytics, risk, ML, explainability, optimisation, AI assistant). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
 
@@ -17,9 +17,9 @@ in one integrated prototype.
 |---|---|
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, TanStack Query, Axios |
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic |
-| Database | PostgreSQL 17 (+ pgvector), via Docker |
+| Database | PostgreSQL 17 (including full-text search), via Docker |
 | Analytics and ML | pandas, NumPy, scikit-learn, XGBoost, SHAP, Clarabel, MLflow (Redis + Celery for background jobs) |
-| Later milestones | LangGraph, Ollama, MCP |
+| AI assistant | LangGraph, Google Gemini (your own free key), MCP server |
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Schema: [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) ·
 Learning notes: [docs/learning/](docs/learning/)
@@ -199,6 +199,33 @@ walk-forward test re-optimises every quarter using only earlier prices, charges 
 API (owner only): `POST /api/v1/portfolios/{id}/optimization`, `GET .../optimization/universe`,
 `/latest`, `/runs`, `/runs/{run_group}`. See `docs/learning/08-optimisation.md`.
 
+## AI assistant (Milestone 9)
+
+Ask about your portfolios or the course notes on the **AI Assistant** page. The AI chooses which of
+the app's calculations to run and explains the results. Every number in its answer must appear in
+those results, or its wording is replaced by the app's own. It cannot record or change transactions.
+
+**Set up** (optional; everything else works without it):
+
+1. Create a free key at https://aistudio.google.com/apikey.
+2. Put it in `.env`: `GEMINI_API_KEY=...` (never commit this file).
+3. `docker compose up -d backend`
+
+**What is sent to Google:** your question, the figures needed to answer it, portfolio names, and
+matching passages from your documents. Your account name and email are removed first. On the free tier
+Google may use this text to improve its products, and people may read it, so do not upload
+confidential files.
+
+**Documents:** the teaching notes are searchable by everyone; PDF, text and Markdown files you upload
+(5 MB each) only by you. Search matches words, not meanings. After editing `docs/learning`, restart the
+backend or run `python -m app.cli load-notes`.
+
+**Other AI apps (MCP):** create a token under *Connect other AI apps* and copy the configuration shown
+there, over HTTP (`/api/v1/mcp`) or as a local program (`python -m app.ai.mcp.server`). To reach the
+HTTP endpoint under another host name, add it to `MCP_ALLOWED_HOSTS`.
+
+See `docs/learning/09-ai-assistant.md`.
+
 ## Market data (Milestone 2)
 
 Prices are **end-of-day** from Yahoo Finance via `yfinance` (unofficial, delayed, not licensed for
@@ -262,6 +289,8 @@ npm test ; npm run lint ; npm run typecheck ; npm run build
 | Instrument shows *Delayed* right after a sync | Normal before ~18:00 IST, or when Yahoo published an incomplete last bar (rejected by validation, re-fetched next sync) |
 | `MLFLOW_UNAVAILABLE` when training | Start it (`docker compose up -d mlflow`) and set `MLFLOW_TRACKING_URI` (host: `http://127.0.0.1:5000`; containers already use `http://mlflow:5000`) |
 | Docker Desktop stops responding after starting MLflow | Docker's VM is small (~3 GB). Rebuild the image (`docker compose up -d --build mlflow`): it starts one web worker with MLflow's job system off (~400 MB) |
+| Assistant: "Google" limit or overload message | The free tier allows a limited number of requests per minute and day, and one question uses three or more. Wait, or set another `GEMINI_MODEL` |
+| MCP answers 401 / 421 | 401: the token is wrong, expired or revoked. 421: the host name is not in `MCP_ALLOWED_HOSTS` |
 | Predictions page: "No forecast for N stocks" | Those stocks miss a price inside the last year (often the latest day). The next sync re-fetches the last 7 days; then `python -m app.cli predict` |
 
 ## License

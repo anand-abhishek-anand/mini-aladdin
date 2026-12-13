@@ -27,3 +27,9 @@ skops==0.16.0               # safe scikit-learn model files (no pickle) used by 
 shap==0.54.1                # SHAP values for tree and linear models
 # --- Milestone 8: portfolio optimisation ---
 clarabel==0.11.1            # interior-point solver for convex problems with limits
+# --- Milestone 9: AI assistant ---
+langgraph==1.3.3            # the assistant's workflow as an explicit graph of steps
+mcp==2.3.0                  # Model Context Protocol server (tools for outside AI apps)
+httpx==0.29.0               # HTTP client for the Gemini API
+pypdf==7.3.1                # text from uploaded PDFs
+python-multipart==0.0.34    # file uploads in FastAPI

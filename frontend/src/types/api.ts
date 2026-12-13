@@ -913,3 +913,89 @@ export interface JobStatus {
   state: string
   result: Record<string, unknown> | null
 }
+
+export interface AssistantStatus {
+  available: boolean
+  provider: string
+  model: string
+  message: string | null
+  data_notice: string
+}
+
+export interface AskRequest {
+  question: string
+  conversation_id: string | null
+  portfolio_id: string | null
+}
+
+export interface ToolUse {
+  name: string
+  title: string
+  arguments: Record<string, unknown>
+  ok: boolean
+  summary: string
+  data: Record<string, unknown>
+  link: string | null
+}
+
+export interface AnswerDetails {
+  /** false: the AI's wording failed the check and the tools' own sentences are shown. */
+  verified: boolean
+  numbers_checked: number
+  unsupported: string[]
+  tools: ToolUse[]
+  sources: {
+    number: number
+    document_id: string
+    title: string
+    heading: string
+    page: number | null
+    text: string
+    shared: boolean
+  }[]
+  model: string
+}
+
+export interface ChatMessage {
+  id: number
+  role: 'USER' | 'ASSISTANT'
+  content: string
+  created_at: string
+  details: AnswerDetails | null
+}
+
+export interface ConversationSummary {
+  id: string
+  title: string
+  portfolio_id: string | null
+  updated_at: string
+}
+
+export interface Conversation extends ConversationSummary {
+  messages: ChatMessage[]
+}
+
+export interface LibraryDocument {
+  id: string
+  title: string
+  filename: string
+  media_type: string
+  size_bytes: number
+  pages: number | null
+  chunk_count: number
+  created_at: string
+  shared: boolean
+}
+
+export interface ApiTokenInfo {
+  id: string
+  name: string
+  prefix: string
+  created_at: string
+  expires_at: string
+  last_used_at: string | null
+}
+
+export interface ApiTokenCreated extends ApiTokenInfo {
+  token: string
+}

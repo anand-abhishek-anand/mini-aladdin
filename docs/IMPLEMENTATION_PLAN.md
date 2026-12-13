@@ -114,6 +114,16 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] Stored runs (one row per method, shared `run_group`), API, Optimise page
   - [x] Teaching note 08
   - [ ] Deferred: standard errors for the *difference* between two strategies in the app, Black-Litterman views, capital-gains tax, whole-share rounding, exports (M10)
-- [ ] M9 AI assistant, RAG, MCP
+- [x] **M9 AI assistant, RAG, MCP**
+  - [x] Eight typed tools over the existing services (look up and calculate; nothing changes the ledger), run as the signed-in user
+  - [x] LangGraph workflow: plan ⇄ tools → write → number check → one rewrite → the tools' own sentences
+  - [x] Prompt-injection wall: the model that can call tools never sees document text; the model that sees it has no tools; answers shown as plain text
+  - [x] Documents: teaching notes for everyone, private PDF/text/Markdown uploads; PostgreSQL full-text search weighted by word rarity; answers cite passages
+  - [x] Google Gemini over REST with the user's own key; off without one; account name and email masked in everything sent
+  - [x] MCP server over stdio and HTTP with expiring, revocable, MCP-only tokens; checked with the official client
+  - [x] AI Assistant page (ask, documents, connect other apps), conversations stored with their tool results and sources
+  - [x] Teaching note 09
+  - [x] Tried with the live model (about 25 questions); default is `gemini-3.5-flash-lite` because `gemini-3.8-flash` allowed only 20 free requests a day
+  - [ ] Deferred: meaning-based search (embeddings), streaming answers, a question set that measures answer quality
 - [ ] M10 Frontend pages + reports
 - [ ] M11 Security hardening, CI/CD, deployment, documentation

@@ -25,6 +25,11 @@ from app.models.enums import CashEntryType, PortfolioStatus, TransactionType
 from tests.factories import make_instrument, make_portfolio, make_user
 
 EXPECTED_TABLES = {
+    "documents",
+    "document_chunks",
+    "conversations",
+    "chat_messages",
+    "api_tokens",
     "users",
     "portfolios",
     "instruments",

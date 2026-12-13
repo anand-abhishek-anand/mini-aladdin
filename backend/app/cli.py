@@ -6,6 +6,7 @@ python -m app.cli sync-all --provider yfinance
 python -m app.cli set-role you@example.com ADMIN
 python -m app.cli train-models [--task volatility]
 python -m app.cli predict
+python -m app.cli load-notes
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import argparse
 import json
 from dataclasses import asdict
 from datetime import date
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -27,6 +29,7 @@ from app.models import User
 from app.models.enums import SyncTrigger, UserRole
 from app.providers.registry import get_provider_registry
 from app.services.auth_service import normalise_email
+from app.services.document_service import load_teaching_notes
 from app.services.market_data_service import MarketDataService
 from app.services.reference_data import seed_reference_data
 
@@ -48,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     train = commands.add_parser("train-models", help="Train, validate and maybe deploy ML models")
     train.add_argument("--task", choices=["outperform", "volatility"], action="append")
     commands.add_parser("predict", help="Refresh forecasts from the deployed ML models")
+    commands.add_parser("load-notes", help="Load docs/learning for the assistant to search")
     args = parser.parse_args(argv)
 
     settings = get_settings()
@@ -55,6 +59,10 @@ def main(argv: list[str] | None = None) -> int:
     with get_session_factory()() as session:
         if args.command == "seed-reference":
             print(json.dumps(asdict(seed_reference_data(session))))
+            return 0
+        if args.command == "load-notes":
+            folder = Path(settings.learning_notes_dir)
+            print(json.dumps(load_teaching_notes(session, folder)))
             return 0
         if args.command == "set-role":
             return set_role(session, args.email, UserRole(args.role))
