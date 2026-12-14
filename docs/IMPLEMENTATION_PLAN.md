@@ -142,6 +142,6 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] Production compose: HTTPS through Caddy, read-only containers without capabilities, unprivileged database user, closed inner network
   - [x] Daily backups (7 days, 4 weeks) with a restore that was tried: lost rows, damaged file, database in use, development to production
   - [x] GitHub Actions: backend, frontend, browser, production installation, secrets and known weaknesses; Dependabot
-  - [ ] First green run on GitHub (the workflow's steps passed on this laptop; the repository does not exist yet)
+  - [x] First green run on GitHub (14 Dec 2026), after it found a missing package and three pages too wide for phones with wide fonts
   - [x] DEPLOYMENT, SECURITY, METHODOLOGY, LICENSE, teaching note 11
   - [ ] Deferred: email confirmation, password reset, two-factor sign-in, licensed market data, encrypted or off-site backups
