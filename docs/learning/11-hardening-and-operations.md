@@ -103,6 +103,11 @@ Two details:
 * **Foreign actions are pinned to a commit**, `actions/checkout@3d3c42e…`, not `@v7`. Their owner can move
   a tag to other code, and that code runs in your repository.
 
+**The first runs on GitHub failed, and each time something was wrong.** First, the browser job lacked a package
+that was simply present on the laptop. Then two pages were 25 pixels too wide for a phone: GitHub's machine has
+another, wider font, and so do many phones. The laptop could never have shown that. The test now checks
+every page with widened text as well.
+
 ## 6. Two installations from one code
 
 Development and production differ only in settings (see the table in `docs/DEPLOYMENT.md`). The rule: **the

@@ -503,10 +503,12 @@ export function PerformancePage() {
 
           <div className="grid gap-6 xl:grid-cols-2">
             <Card title="All metrics">
-              <MetricsTable metrics={report.metrics} />
+              <div className="relative overflow-x-auto">
+                <MetricsTable metrics={report.metrics} />
+              </div>
             </Card>
             <Card title="Returns by period">
-              <div className="space-y-6">
+              <div className="relative space-y-6 overflow-x-auto">
                 <PeriodTable rows={report.annual_returns} caption="Calendar years" />
                 <PeriodTable rows={report.monthly_returns} caption="Months" />
               </div>
@@ -515,7 +517,9 @@ export function PerformancePage() {
 
           <div className="grid gap-6 xl:grid-cols-2">
             <Card title="What drove the return">
-              <ContributionTable report={report} />
+              <div className="relative overflow-x-auto">
+                <ContributionTable report={report} />
+              </div>
             </Card>
             {report.allocation && (
               <Card title={`Allocation on ${formatDate(report.allocation.as_of)}`}>

@@ -171,14 +171,17 @@ for (const theme of ['light', 'dark'] as const) {
     ]) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
-      const wide = await page.evaluate(() => document.documentElement.scrollWidth)
-      if (wide > 375) failures.push(`${path}: ${wide}px`)
+      const width = () => page.evaluate(() => document.documentElement.scrollWidth)
+      if ((await width()) > 375) failures.push(`${path}: ${await width()}px`)
       await page.screenshot({
         path: test
           .info()
           .outputPath(`${path.replace(portfolioUrl, '/p').replaceAll('/', '_')}.png`),
         fullPage: true,
       })
+      // Every phone has its own font, and some are a good deal wider than the one on this computer.
+      await page.addStyleTag({ content: '* { letter-spacing: 0.09em !important }' })
+      if ((await width()) > 375) failures.push(`${path}, wide font: ${await width()}px`)
     }
     expect(failures).toEqual([])
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
