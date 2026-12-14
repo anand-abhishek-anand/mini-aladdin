@@ -15,10 +15,10 @@ import { formatDate } from '../utils/format'
 // Learned models take categorical slots 1 and 2 (blue, orange). Baselines are reference lines,
 // not competitors to tell apart by hue: neutral inks, dashed, so "model vs baseline" reads at
 // a glance and the legend names each one.
-const MODEL_COLORS = ['#257de0', '#f47230']
-const BASELINE_INKS = ['#666666', '#9c9c9c']
-const GRID = '#e5e7eb'
-const AXIS_INK = '#666666'
+const MODEL_COLORS = ['var(--chart-blue)', 'var(--chart-orange)']
+const BASELINE_INKS = ['var(--chart-axis)', 'var(--chart-muted)']
+const GRID = 'var(--chart-grid)'
+const AXIS_INK = 'var(--chart-axis)'
 
 interface Row {
   fold: string
@@ -93,7 +93,7 @@ export function FoldScoresChart({
           />
           <Legend
             formatter={(name: string) => candidates.find((c) => c.name === name)?.label ?? name}
-            wrapperStyle={{ fontSize: 12, color: '#191919' }}
+            wrapperStyle={{ fontSize: 12, color: 'var(--chart-ink)' }}
           />
           {candidates.map((c) => (
             <Line
@@ -103,7 +103,7 @@ export function FoldScoresChart({
               stroke={style(c).stroke}
               strokeDasharray={style(c).dash}
               strokeWidth={2}
-              dot={{ r: 4, strokeWidth: 2, fill: '#ffffff' }}
+              dot={{ r: 4, strokeWidth: 2, fill: 'var(--color-surface)' }}
               activeDot={{ r: 5 }}
               isAnimationActive={false}
               connectNulls

@@ -17,7 +17,14 @@ from fastapi import APIRouter, Request, Response, status
 
 from app.api.deps import AppSettings, AuthSvc, CurrentUser
 from app.core.config import Settings
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
+from app.schemas.auth import (
+    LoginRequest,
+    PasswordChange,
+    ProfileUpdate,
+    RegisterRequest,
+    TokenResponse,
+    UserOut,
+)
 from app.services.auth_service import AuthSession, ClientInfo
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -86,3 +93,35 @@ def logout(request: Request, response: Response, auth: AuthSvc, settings: AppSet
 @router.get("/me", response_model=UserOut, summary="The signed-in user")
 def me(user: CurrentUser) -> UserOut:
     return UserOut.model_validate(user)
+
+
+@router.patch("/me", response_model=UserOut, summary="Change your name")
+def rename(body: ProfileUpdate, user: CurrentUser, auth: AuthSvc) -> UserOut:
+    return UserOut.model_validate(auth.rename(user, body.full_name))
+
+
+@router.post(
+    "/password",
+    response_model=TokenResponse,
+    summary="Change your password and sign out every other browser",
+)
+def change_password(
+    body: PasswordChange,
+    request: Request,
+    response: Response,
+    user: CurrentUser,
+    auth: AuthSvc,
+    settings: AppSettings,
+) -> TokenResponse:
+    session = auth.change_password(user, body.current_password, body.new_password, _client(request))
+    return _issue(response, session, settings)
+
+
+@router.post(
+    "/logout-all", status_code=status.HTTP_204_NO_CONTENT, summary="Sign out every browser"
+)
+def logout_everywhere(
+    response: Response, user: CurrentUser, auth: AuthSvc, settings: AppSettings
+) -> None:
+    auth.logout_everywhere(user)
+    response.delete_cookie(settings.refresh_cookie_name, path=COOKIE_PATH)

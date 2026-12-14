@@ -20,7 +20,7 @@ export function InstrumentSearch() {
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Symbol or company, e.g. RELIANCE, bank"
         autoComplete="off"
-        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 focus:outline-none"
+        className="mt-1.5 w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 focus:outline-none"
       />
 
       <p className="mt-2 text-xs text-slate-500" aria-live="polite">
@@ -51,12 +51,14 @@ export function InstrumentSearch() {
               to={`/market/${encodeURIComponent(item.symbol)}`}
               className={({ isActive }) =>
                 `block rounded-lg px-3 py-2 transition ${
-                  isActive ? 'bg-white shadow-sm ring-1 ring-slate-300' : 'hover:bg-white'
+                  isActive ? 'bg-surface shadow-sm ring-1 ring-slate-300' : 'hover:bg-surface'
                 }`
               }
             >
               <span className="flex items-baseline justify-between gap-2">
-                <span className="font-mono text-sm font-semibold text-slate-900">{item.symbol}</span>
+                <span className="font-mono text-sm font-semibold text-slate-900">
+                  {item.symbol}
+                </span>
                 <span className="text-[11px] font-medium text-slate-500">{item.exchange}</span>
               </span>
               <span className="block truncate text-xs text-slate-600">{item.name}</span>

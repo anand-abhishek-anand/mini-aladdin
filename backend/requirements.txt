@@ -33,3 +33,6 @@ mcp==2.3.0                  # Model Context Protocol server (tools for outside A
 httpx==0.29.0               # HTTP client for the Gemini API
 pypdf==7.3.1                # text from uploaded PDFs
 python-multipart==0.0.34    # file uploads in FastAPI
+# --- Milestone 10: reports ---
+reportlab==5.1.3            # PDF files
+openpyxl==3.1.5             # Excel files

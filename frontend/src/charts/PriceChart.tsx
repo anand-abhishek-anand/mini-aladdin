@@ -14,10 +14,10 @@ import type { PriceBar } from '../types/api'
 import { formatDate, formatIndianCompact, formatINR, formatNumber } from '../utils/format'
 
 /** Validated single-series colour (passes lightness, chroma and 3:1 contrast on white). */
-const SERIES = '#257de0'
-const VOLUME = '#84b9f3' // same hue, lighter step: volume is secondary context
-const GRID = '#e5e7eb'
-const AXIS_INK = '#666666'
+const SERIES = 'var(--chart-blue)'
+const VOLUME = 'var(--chart-blue-soft)' // same hue, lighter step: volume is secondary context
+const GRID = 'var(--chart-grid)'
+const AXIS_INK = 'var(--chart-axis)'
 const SYNC_ID = 'price-volume' // shared crosshair between the two charts
 
 export type PriceBasis = 'close' | 'adj_close'
@@ -43,7 +43,7 @@ function PriceTooltip({
   const point = payload?.[0]?.payload
   if (!active || !point) return null
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md">
+    <div className="rounded-lg border border-slate-200 bg-surface px-3 py-2 text-xs shadow-md">
       <p className="mb-1 font-medium text-slate-900">{formatDate(point.trade_date)}</p>
       <dl className="figure grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-slate-600">
         <dt>{basis === 'close' ? 'Close' : 'Adj. close'}</dt>
@@ -98,7 +98,7 @@ export function PriceChart({ bars, basis }: { bars: PriceBar[]; basis: PriceBasi
             />
             <Tooltip
               content={<PriceTooltip basis={basis} />}
-              cursor={{ stroke: '#94a3b8', strokeWidth: 1 }}
+              cursor={{ stroke: 'var(--chart-context)', strokeWidth: 1 }}
             />
             <Line
               type="linear"
@@ -106,7 +106,7 @@ export function PriceChart({ bars, basis }: { bars: PriceBar[]; basis: PriceBasi
               stroke={SERIES}
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 4, stroke: '#ffffff', strokeWidth: 2, fill: SERIES }}
+              activeDot={{ r: 4, stroke: 'var(--color-surface)', strokeWidth: 2, fill: SERIES }}
               isAnimationActive={false}
               connectNulls={false}
             />
@@ -116,7 +116,11 @@ export function PriceChart({ bars, basis }: { bars: PriceBar[]; basis: PriceBasi
       {hasVolume && (
         <div className="mt-1 h-20" aria-label="Volume chart">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} syncId={SYNC_ID} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+            <BarChart
+              data={data}
+              syncId={SYNC_ID}
+              margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
+            >
               <XAxis dataKey="trade_date" hide />
               <YAxis
                 tickFormatter={(v: number) => formatIndianCompact(v)}
@@ -126,7 +130,7 @@ export function PriceChart({ bars, basis }: { bars: PriceBar[]; basis: PriceBasi
                 width={72}
                 tickCount={3}
               />
-              <Tooltip content={() => null} cursor={{ fill: '#f1f5f9' }} />
+              <Tooltip content={() => null} cursor={{ fill: 'var(--chart-hover)' }} />
               <Bar dataKey="volume" fill={VOLUME} radius={[2, 2, 0, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>

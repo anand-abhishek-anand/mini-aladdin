@@ -66,7 +66,7 @@ function Config({ title, hint, text }: { title: string; hint: string; text: stri
         <Copy text={text} label={`Copy: ${title}`} />
       </div>
       <p className="mt-1 text-xs text-slate-500">{hint}</p>
-      <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">
+      <pre className="mt-2 overflow-x-auto rounded-lg bg-header p-3 text-xs text-header-ink">
         {text}
       </pre>
     </div>
@@ -111,7 +111,7 @@ export function ConnectPage() {
               <select
                 value={days}
                 onChange={(event) => setDays(Number(event.target.value))}
-                className="mt-1 block rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
+                className="mt-1 block rounded-md border border-slate-300 bg-surface px-2 py-1 text-sm"
               >
                 {DAYS.map((d) => (
                   <option key={d} value={d}>
@@ -123,7 +123,7 @@ export function ConnectPage() {
             <button
               type="submit"
               disabled={!name.trim() || create.isPending}
-              className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-on-ink hover:bg-brand-700 disabled:opacity-50"
             >
               Create token
             </button>

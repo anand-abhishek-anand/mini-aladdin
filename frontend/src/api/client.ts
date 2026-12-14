@@ -111,6 +111,14 @@ apiClient.interceptors.response.use(
         return apiClient.request(config)
       }
     }
+    // A failed download carries its JSON error as a file: unpack it to show the real reason.
+    if (error instanceof AxiosError && error.response?.data instanceof Blob) {
+      try {
+        error.response.data = JSON.parse(await error.response.data.text())
+      } catch {
+        // Not JSON: the status line is all there is.
+      }
+    }
     return Promise.reject(toApiError(error))
   },
 )

@@ -19,7 +19,9 @@ export function Segmented<T extends string>({
           aria-pressed={value === option.key}
           onClick={() => onChange(option.key)}
           className={`rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none ${
-            value === option.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            value === option.key
+              ? 'bg-surface text-slate-900 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           {option.label}

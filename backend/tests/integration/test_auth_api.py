@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import jwt
 from fastapi.testclient import TestClient
@@ -225,3 +226,67 @@ def test_sync_all_needs_admin(client: TestClient, db_session: Session) -> None:
     admin_headers = login(client, "plain@example.com")
     # Admin passes authorization; without REDIS_URL the queue is then reported unavailable.
     assert client.post("/api/v1/market-data/sync-all", headers=admin_headers).status_code != 403
+
+
+# --- account ----------------------------------------------------------------------------------
+
+NEW_PASSWORD = "a different long passphrase"
+
+
+def change(client: TestClient, headers: dict[str, str], current: str, new: str) -> Any:
+    return client.post(
+        "/api/v1/auth/password",
+        json={"current_password": current, "new_password": new},
+        headers=headers,
+    )
+
+
+def test_rename(client: TestClient) -> None:
+    headers = signup(client, "name@example.com")
+    renamed = client.patch(ME, json={"full_name": "  Asha Rao "}, headers=headers)
+    assert renamed.status_code == 200 and renamed.json()["full_name"] == "Asha Rao"
+    assert client.get(ME, headers=headers).json()["full_name"] == "Asha Rao"
+    assert client.patch(ME, json={"full_name": "   "}, headers=headers).status_code == 422
+    assert client.patch(ME, json={"full_name": "X"}).status_code == 401
+
+
+def test_password_change_ends_other_sessions_and_keeps_this_one(client: TestClient) -> None:
+    headers = signup(client, "change@example.com")
+    other_browser = client.cookies["ma_refresh"]
+    login(client, "change@example.com")
+
+    changed = change(client, headers, PASSWORD, NEW_PASSWORD)
+    assert changed.status_code == 200 and changed.json()["access_token"]
+    assert client.post("/api/v1/auth/refresh").status_code == 200  # this browser goes on
+
+    client.cookies.clear()
+    client.cookies.set("ma_refresh", other_browser, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/refresh").status_code == 401
+    client.cookies.clear()
+    old = {"email": "change@example.com", "password": PASSWORD}
+    assert client.post("/api/v1/auth/login", json=old).status_code == 401
+    login(client, "change@example.com", NEW_PASSWORD)
+
+
+def test_password_change_is_refused(client: TestClient, db_session: Session) -> None:
+    headers = signup(client, "refuse@example.com")
+    wrong = change(client, headers, "not the password", NEW_PASSWORD)
+    assert wrong.status_code == 422 and error_code(wrong) == "WRONG_PASSWORD"
+    assert error_code(change(client, headers, PASSWORD, "short")) == "WEAK_PASSWORD"
+    assert error_code(change(client, headers, PASSWORD, PASSWORD)) == "WEAK_PASSWORD"
+    login(client, "refuse@example.com")  # nothing changed
+    actions = db_session.scalars(select(AuditLog.action)).all()
+    assert actions.count("auth.password_change_failed") == 1
+    assert "auth.password_change" not in actions
+
+
+def test_logout_everywhere_ends_only_my_sessions(client: TestClient) -> None:
+    signup(client, "neighbour@example.com")
+    neighbour = client.cookies["ma_refresh"]
+    headers = signup(client, "all@example.com")
+    mine = client.cookies["ma_refresh"]
+    assert client.post("/api/v1/auth/logout-all", headers=headers).status_code == 204
+    for cookie, expected in ((mine, 401), (neighbour, 200)):
+        client.cookies.clear()
+        client.cookies.set("ma_refresh", cookie, path="/api/v1/auth")
+        assert client.post("/api/v1/auth/refresh").status_code == expected

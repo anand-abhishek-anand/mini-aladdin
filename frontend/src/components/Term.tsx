@@ -35,7 +35,7 @@ export function Term({ children, definition }: { children: ReactNode; definition
         <span
           id={id}
           role="tooltip"
-          className="absolute top-6 left-0 z-20 w-72 rounded-lg bg-slate-900 p-3 text-xs font-normal leading-relaxed text-white normal-case shadow-lg"
+          className="absolute top-6 left-0 z-20 w-72 max-w-[70vw] rounded-lg bg-slate-900 p-3 text-xs font-normal leading-relaxed text-on-ink normal-case shadow-lg"
         >
           {definition}
         </span>

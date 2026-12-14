@@ -39,15 +39,14 @@ export function SystemStatusPage() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">System status</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Connectivity between the web app, the API and the database. Refreshes every 30
-            seconds.
+            Connectivity between the web app, the API and the database. Refreshes every 30 seconds.
           </p>
         </div>
         <button
           type="button"
           onClick={() => void queryClient.invalidateQueries({ queryKey: ['health'] })}
           disabled={fetching}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none disabled:opacity-60"
+          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-on-ink shadow-sm transition hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none disabled:opacity-60"
         >
           {fetching ? 'Refreshing…' : 'Refresh'}
         </button>
@@ -56,7 +55,12 @@ export function SystemStatusPage() {
       <div className="grid gap-6 md:grid-cols-2">
         <Card
           title="API"
-          aside={<StatusBadge tone={apiTone} label={apiTone === 'ok' ? 'Live' : apiTone === 'down' ? 'Unreachable' : 'Checking'} />}
+          aside={
+            <StatusBadge
+              tone={apiTone}
+              label={apiTone === 'ok' ? 'Live' : apiTone === 'down' ? 'Unreachable' : 'Checking'}
+            />
+          }
         >
           {live.isPending && <Loading />}
           {live.isError && (
@@ -73,7 +77,12 @@ export function SystemStatusPage() {
 
         <Card
           title="Database"
-          aside={<StatusBadge tone={dbTone} label={dbTone === 'ok' ? 'Ready' : dbTone === 'down' ? 'Not ready' : 'Checking'} />}
+          aside={
+            <StatusBadge
+              tone={dbTone}
+              label={dbTone === 'ok' ? 'Ready' : dbTone === 'down' ? 'Not ready' : 'Checking'}
+            />
+          }
         >
           {ready.isPending && <Loading />}
           {ready.isError && (

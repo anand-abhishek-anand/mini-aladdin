@@ -174,6 +174,49 @@ class AuthService:
                 self._audit("auth.logout", token.user_id, entity_id=str(token.user_id))
         self.session.commit()
 
+    # --- account --------------------------------------------------------------------------
+
+    def rename(self, user: User, full_name: str) -> User:
+        user.full_name = full_name.strip()
+        self._audit("auth.profile_update", user.id, entity_id=str(user.id))
+        self.session.commit()
+        return user
+
+    def change_password(
+        self, user: User, current: str, new: str, client: ClientInfo
+    ) -> AuthSession:
+        """Asks for the current password again: an unlocked laptop must not be enough."""
+        if not verify_password(current, user.password_hash):
+            self._audit("auth.password_change_failed", user.id, client=client)
+            self.session.commit()
+            # Not a 401: the browser would take that as "session expired" and sign in again.
+            raise DomainValidationError("The current password is not right", code="WRONG_PASSWORD")
+        check_password_policy(new, user.email, self.settings.password_min_length)
+        if current == new:
+            raise DomainValidationError(
+                "The new password is the same as the current one", code="WEAK_PASSWORD"
+            )
+        user.password_hash = hash_password(new)
+        # Whoever knew the old password may be signed in somewhere: end every session, then
+        # start a fresh one for this browser.
+        self._revoke_all(user.id)
+        result = self._start_session(user, uuid.uuid4(), client)
+        self._audit("auth.password_change", user.id, entity_id=str(user.id), client=client)
+        self.session.commit()
+        return result
+
+    def logout_everywhere(self, user: User) -> None:
+        self._revoke_all(user.id)
+        self._audit("auth.logout_all", user.id, entity_id=str(user.id))
+        self.session.commit()
+
+    def _revoke_all(self, user_id: uuid.UUID) -> None:
+        self.session.execute(
+            update(RefreshToken)
+            .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=self.now())
+        )
+
     def _start_session(
         self,
         user: User,

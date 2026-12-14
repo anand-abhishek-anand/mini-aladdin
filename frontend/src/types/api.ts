@@ -999,3 +999,57 @@ export interface ApiTokenInfo {
 export interface ApiTokenCreated extends ApiTokenInfo {
   token: string
 }
+
+export interface ReportSection {
+  key: string
+  title: string
+  included: boolean
+  detail: string
+  created_at: string | null
+  /** The transactions changed after this run was saved. */
+  outdated: boolean
+  link: string
+}
+
+export interface ReportContents {
+  portfolio_id: string
+  portfolio_name: string
+  sections: ReportSection[]
+}
+
+export interface DashboardPortfolio {
+  id: string
+  name: string
+  transactions: number
+  holdings: number
+  total_value: string | null
+  cash: string
+  net_contributions: string
+  total_pnl: string | null
+  price_date: string | null
+  benchmark_name: string | null
+  since: string | null
+  return_since_start: number | null
+  benchmark_return: number | null
+  trend: number[]
+  var: {
+    amount: string
+    share: number
+    confidence: number
+    horizon_days: number
+    created_at: string
+    outdated: boolean
+  } | null
+  warnings: string[]
+}
+
+export interface Dashboard {
+  totals: {
+    total_value: string | null
+    cash: string
+    net_contributions: string
+    total_pnl: string | null
+    unvalued: string[]
+  }
+  portfolios: DashboardPortfolio[]
+}

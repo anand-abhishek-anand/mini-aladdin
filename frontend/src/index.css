@@ -1,13 +1,115 @@
 @import 'tailwindcss';
 
-/* Design tokens: a calm neutral palette with one accent, tabular numbers for figures. */
+/*
+ * Design tokens: a calm neutral palette with one accent, tabular numbers for figures.
+ *
+ * Dark mode changes the *values* of these variables, not the class names in the pages: a card is
+ * `bg-surface text-slate-900` in both. In the dark palette the slate scale runs the other way
+ * (50 is the page, 900 the strongest text), so "900 is the most important text" stays true.
+ */
 @theme {
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
   --color-brand-50: #f0f9ff;
+  --color-brand-100: #e0f2fe;
   --color-brand-500: #0ea5e9;
-  --color-brand-600: #0284c7;
+  --color-brand-600: #0274b1; /* white text on it: 5:1 */
+  --color-brand-700: #075985;
   --color-brand-900: #0c4a6e;
+  --color-surface: #ffffff; /* cards, inputs */
+  --color-on-ink: #ffffff; /* text on a filled button */
+  /* The top bar and code blocks are dark in both themes. */
+  --color-header: #0f172a;
+  --color-header-ink: #f1f5f9;
+  --color-header-muted: #a3b1c6;
+  --color-header-line: #475569;
+}
+
+:root {
+  color-scheme: light;
+  --chart-blue: #257de0;
+  --chart-blue-soft: #84b9f3;
+  --chart-orange: #f47230;
+  --chart-aqua: #1baf7a;
+  --chart-violet: #4a3aa7;
+  --chart-red: #ec4647;
+  --chart-ink: #191919;
+  --chart-axis: #666666;
+  --chart-muted: #9c9c9c;
+  --chart-context: #94a3b8;
+  --chart-stock: #b8bec8;
+  --chart-grid: #e5e7eb;
+  --chart-hover: #f1f5f9;
+  /* Two-sided colour scale with a printed number in each cell: its ends carry white text. */
+  --chart-neutral: #efefef;
+  --chart-heat-up: #2370cd;
+  --chart-heat-down: #d93a3b;
+}
+
+/* Chart colours are chosen for the dark surface and checked with a colour-blindness validator. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: #181b21;
+  --color-on-ink: #0f1115;
+  --color-header: #090b0f;
+  --color-header-line: #3d4552;
+
+  --color-slate-50: #0f1115;
+  --color-slate-100: #252a33;
+  --color-slate-200: #2d333e;
+  --color-slate-300: #434b59;
+  --color-slate-400: #8490a1;
+  --color-slate-500: #9ba6b5;
+  --color-slate-600: #b4bdc9;
+  --color-slate-700: #cbd2db;
+  --color-slate-800: #dde2e9;
+  --color-slate-900: #eef1f5;
+
+  --color-brand-50: #0f2836;
+  --color-brand-100: #143a4e;
+  --color-brand-500: #38bdf8;
+  --color-brand-600: #4cc2f7;
+  --color-brand-700: #7dd3fc;
+  --color-brand-900: #e0f2fe;
+
+  --color-rose-50: #351a20;
+  --color-rose-200: #6b2c39;
+  --color-rose-500: #f0596f;
+  --color-rose-600: #f77f90;
+  --color-rose-700: #fb9aa8;
+  --color-rose-800: #fdb4be;
+  --color-rose-900: #fecdd3;
+
+  --color-amber-50: #2c2311;
+  --color-amber-100: #443414;
+  --color-amber-200: #5a4518;
+  --color-amber-300: #7a5c1b;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+
+  --color-emerald-50: #10291f;
+  --color-emerald-200: #1f5540;
+  --color-emerald-500: #34d399;
+  --color-emerald-700: #5fd6a4;
+  --color-emerald-800: #86e3bd;
+  --color-emerald-900: #a7f3d0;
+
+  --chart-blue: #338ced;
+  --chart-blue-soft: #1b64be;
+  --chart-orange: #e76624;
+  --chart-aqua: #00a888;
+  --chart-violet: #9887ef;
+  --chart-red: #eb6263;
+  --chart-ink: #efefef;
+  --chart-axis: #9c9c9c;
+  --chart-muted: #7d7d7d;
+  --chart-context: #74808f;
+  --chart-stock: #4d5563;
+  --chart-grid: #2d333e;
+  --chart-hover: #252a33;
+  --chart-neutral: #383838;
+  --chart-heat-up: #1b64be;
+  --chart-heat-down: #b03a3b;
 }
 
 @layer base {

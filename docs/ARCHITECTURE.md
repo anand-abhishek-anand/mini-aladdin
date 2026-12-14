@@ -48,7 +48,7 @@ flowchart LR
     subgraph Infra
         PG[(PostgreSQL<br/>+ full-text search)]
         RD[(Redis<br/>cache + broker)]
-        WK[Celery worker<br/>sync · training · reports]
+        WK[Celery worker<br/>sync · training]
         MLF[MLflow<br/>tracking + registry]
     end
 
@@ -85,7 +85,8 @@ The rules below keep the monolith from turning into a tangle:
 | **One tool registry** | AI tools are thin typed wrappers around services. The LangGraph agent and the MCP server both use the **same** registry, so there is one source of truth and one set of authorization checks. |
 | **Text that can be hostile never meets the power to act** | The model that calls tools is told only how many passages were found; the model that reads them has no tools. MCP clients are outside this wall, so no tool may change or delete data. |
 | **LLM never computes numbers** | The LLM chooses tools and writes explanations. Every number in an answer comes from a tool result, and a verification node checks this. |
-| **Async work via queue** | Long jobs (market sync, ML training, PDF reports) are queued to Celery via Redis; the API returns a job id that the UI polls. Monte Carlo VaR stays inline: 200,000 paths take about 3 s. |
+| **Async work via queue** | Long jobs (market sync, ML training) are queued to Celery via Redis; the API returns a job id that the UI polls. Monte Carlo VaR stays inline: 200,000 paths take about 3 s; so do reports, which take 1 to 2 s. |
+| **One report, many formats** | `report_service` fills a format-free `Report`; the PDF, Excel and CSV writers only draw it, so they cannot disagree. Typed-in text is neutralised (spreadsheet formulas, PDF markup). |
 
 ### Request lifecycle (example: "Calculate 95% historical VaR")
 

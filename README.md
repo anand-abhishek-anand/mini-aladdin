@@ -9,7 +9,7 @@ in one integrated prototype.
 > Inspired by the *categories* of capability in institutional platforms. No proprietary code,
 > branding or interfaces are used.
 
-**Status:** Milestones 1–9 complete (foundation, market data, portfolios, analytics, risk, ML, explainability, optimisation, AI assistant). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Status:** Milestones 1–10 complete (foundation, market data, portfolios, analytics, risk, ML, explainability, optimisation, AI assistant, reports and the finished frontend). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
 
@@ -226,6 +226,24 @@ HTTP endpoint under another host name, add it to `MCP_ALLOWED_HOSTS`.
 
 See `docs/learning/09-ai-assistant.md`.
 
+## Dashboard, reports and account (Milestone 10)
+
+The **Dashboard** is the first page after sign-in: combined value, cash and profit, then a card per
+portfolio with its return against the benchmark and its last VaR. If a holding has no price there is no
+combined value, and the page says which portfolio is the cause.
+
+**Report** (on each portfolio) downloads one report in three formats: PDF to read, Excel with a sheet
+per table, or a zip of CSV files. Holdings and performance are current; VaR, stress and optimisation
+are your latest saved runs, each with its date and settings, and marked if your transactions changed
+since. Every format states its time, price source, method and limitations. **Download CSV** above the
+transactions gives the full ledger.
+
+**Settings**: name, password, light or dark theme, and signing out of every browser.
+
+Endpoints: `GET /api/v1/dashboard`, and under `/api/v1/portfolios/{id}`: `GET /report?format=pdf|xlsx|csv`,
+`GET /report/contents`, `GET /transactions/export`; `PATCH /api/v1/auth/me`, `POST /api/v1/auth/password`,
+`POST /api/v1/auth/logout-all`. See `docs/learning/10-reports-and-the-finished-app.md`.
+
 ## Market data (Milestone 2)
 
 Prices are **end-of-day** from Yahoo Finance via `yfinance` (unofficial, delayed, not licensed for
@@ -270,7 +288,13 @@ ruff check . ; ruff format --check . ; mypy app
 ```powershell
 cd frontend
 npm test ; npm run lint ; npm run typecheck ; npm run build
+npm run e2e                        # the whole app in a real browser (about 3 minutes)
 ```
+
+`npm run e2e` needs the db container, the backend `.venv`, and an installed Chromium
+(`%LOCALAPPDATA%\Chromium`, or set `CHROMIUM_PATH` to `chrome.exe`). It uses its own database
+(`mini_aladdin_e2e`, rebuilt on every start), demo prices and a stand-in for Gemini, so it never touches
+your data or your Gemini quota.
 
 ## Troubleshooting
 

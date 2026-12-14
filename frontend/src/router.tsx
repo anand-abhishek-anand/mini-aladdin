@@ -1,4 +1,4 @@
-import { createBrowserRouter, type RouteObject } from 'react-router'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 
 import { LoginPage, RegisterPage } from './auth/AuthPages'
 import { RequireAuth } from './auth/RequireAuth'
@@ -41,19 +41,32 @@ const loadConnect = async () => ({
   Component: (await import('./features/assistant/ConnectPage')).ConnectPage,
 })
 
+const loadDashboard = async () => ({
+  Component: (await import('./features/dashboard/DashboardPage')).DashboardPage,
+})
+const loadSettings = async () => ({
+  Component: (await import('./features/settings/SettingsPage')).SettingsPage,
+})
+const loadReport = async () => ({
+  Component: (await import('./features/report/ReportPage')).ReportPage,
+})
+
 export const routes: RouteObject[] = [
   {
     path: '/',
     element: <AppLayout />,
     children: [
       // Public
-      { index: true, element: <SystemStatusPage /> },
+      { index: true, element: <Navigate to="/dashboard" replace /> }, // or login, if signed out
+      { path: 'status', element: <SystemStatusPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       // Signed-in only
       {
         element: <RequireAuth />,
         children: [
+          { path: 'dashboard', lazy: loadDashboard },
+          { path: 'settings', lazy: loadSettings },
           { path: 'market', lazy: loadMarketPage },
           { path: 'market/:symbol', lazy: loadMarketPage },
           { path: 'portfolios', lazy: loadPortfolios },
@@ -61,6 +74,7 @@ export const routes: RouteObject[] = [
           { path: 'portfolios/:portfolioId/performance', lazy: loadPerformance },
           { path: 'portfolios/:portfolioId/risk', lazy: loadRisk },
           { path: 'portfolios/:portfolioId/optimization', lazy: loadOptimization },
+          { path: 'portfolios/:portfolioId/report', lazy: loadReport },
           { path: 'predictions', lazy: loadPredictions },
           {
             path: 'assistant',

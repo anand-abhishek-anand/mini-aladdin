@@ -19,6 +19,7 @@ htmlcov/
 node_modules/
 dist/
 coverage/
+test-results/
 *.tsbuildinfo
 
 # ML / data artefacts (tracked by MLflow, not git)

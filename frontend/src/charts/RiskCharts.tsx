@@ -15,11 +15,11 @@ import { formatINR } from '../utils/format'
 
 // Validated palette: slot 1 blue for ordinary outcomes, the loss red (as used for drawdowns)
 // for outcomes beyond VaR. Marker lines use the text ink so they never compete with the bars.
-const OUTCOME = '#257de0'
-const TAIL = '#ec4647'
-const MARKER = '#191919'
-const GRID = '#e5e7eb'
-const AXIS_INK = '#666666'
+const OUTCOME = 'var(--chart-blue)'
+const TAIL = 'var(--chart-red)'
+const MARKER = 'var(--chart-ink)'
+const GRID = 'var(--chart-grid)'
+const AXIS_INK = 'var(--chart-axis)'
 
 interface Bin {
   mid: number
@@ -145,7 +145,7 @@ export function LossDistributionChart({
                 const bin = payload?.[0]?.payload as Bin | undefined
                 if (!active || !bin) return null
                 return (
-                  <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md">
+                  <div className="rounded-lg border border-slate-200 bg-surface px-3 py-2 text-xs shadow-md">
                     <p className="font-medium text-slate-900">
                       {pct(bin.start, 2)} to {pct(bin.end, 2)}
                     </p>
@@ -170,6 +170,7 @@ export function LossDistributionChart({
               strokeWidth={2}
               label={{
                 value: 'VaR',
+                dx: 12, // CVaR is always further left: move the labels apart
                 position: 'top',
                 fill: MARKER,
                 fontSize: 11,
@@ -182,6 +183,7 @@ export function LossDistributionChart({
               strokeDasharray="4 2"
               label={{
                 value: 'CVaR',
+                dx: -16,
                 position: 'top',
                 fill: MARKER,
                 fontSize: 11,

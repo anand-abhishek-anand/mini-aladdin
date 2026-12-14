@@ -50,7 +50,7 @@ function ShockRows({
             aria-label={`${label}: target`}
             value={row.target}
             onChange={(event) => update(row.id, { target: event.target.value })}
-            className="rounded-md border border-slate-300 bg-white px-2 py-1"
+            className="rounded-md border border-slate-300 bg-surface px-2 py-1"
           >
             {options.map((option) => (
               <option key={option} value={option}>
@@ -271,7 +271,7 @@ function StressResults({ report }: { report: StressReport }) {
         </ul>
       )}
       {report.results.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-left text-sm">
             <caption className="mb-2 text-left text-xs text-slate-500">
               Instant moves applied to the holdings of {report.as_of}; total value before:{' '}
@@ -441,7 +441,7 @@ export function StressPanel({ portfolioId }: { portfolioId: string }) {
           <button
             type="submit"
             disabled={stress.isPending || nothingChosen}
-            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-ink hover:bg-brand-700 disabled:opacity-60"
           >
             {stress.isPending ? 'Running…' : 'Run stress tests'}
           </button>

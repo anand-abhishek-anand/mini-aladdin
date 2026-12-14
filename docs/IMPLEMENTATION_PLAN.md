@@ -105,7 +105,7 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] Failed models: overall view only, marked as failed; no per-stock explanation
   - [x] API (`/ml/models/{id}/explanation`, `/ml/explanations/{task}/{symbol}`), Predictions page ("Why?" per stock, "What the model relies on")
   - [x] Teaching note 07
-  - [ ] Deferred: choosing inputs from importance (needs nested walk-forward), SHAP interaction values, phone layout of the whole app (M10)
+  - [ ] Deferred: choosing inputs from importance (needs nested walk-forward), SHAP interaction values
 - [x] **M8 Optimisation**
   - [x] Equal weight, minimum variance, risk parity, maximum Sharpe and the efficient frontier; convex solver (Clarabel) checked against closed forms, random allowed portfolios and SLSQP
   - [x] Holdings plus picked NSE stocks; long-only, fully invested; stock cap and minimum, sector cap, turnover limit; impossible limits explained
@@ -113,7 +113,7 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] Quarterly walk-forward test after trading costs against today's weights and NIFTY 50; promised vs delivered
   - [x] Stored runs (one row per method, shared `run_group`), API, Optimise page
   - [x] Teaching note 08
-  - [ ] Deferred: standard errors for the *difference* between two strategies in the app, Black-Litterman views, capital-gains tax, whole-share rounding, exports (M10)
+  - [ ] Deferred: standard errors for the *difference* between two strategies in the app, Black-Litterman views, capital-gains tax, whole-share rounding
 - [x] **M9 AI assistant, RAG, MCP**
   - [x] Eight typed tools over the existing services (look up and calculate; nothing changes the ledger), run as the signed-in user
   - [x] LangGraph workflow: plan ⇄ tools → write → number check → one rewrite → the tools' own sentences
@@ -125,5 +125,13 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] Teaching note 09
   - [x] Tried with the live model (about 25 questions); default is `gemini-3.5-flash-lite` because `gemini-3.8-flash` allowed only 20 free requests a day
   - [ ] Deferred: meaning-based search (embeddings), streaming answers, a question set that measures answer quality
-- [ ] M10 Frontend pages + reports
+- [x] **M10 Frontend complete + reports**
+  - [x] One report in PDF, Excel and CSV from a single content model; time, price source, method, limitations and synthetic-data warnings in each; saved runs dated and marked when the ledger changed later
+  - [x] Full ledger as CSV; formula injection and PDF markup neutralised; downloads audited
+  - [x] Dashboard: combined value, then a card per portfolio; no total when a price is missing
+  - [x] Account settings: name, password (ends other sessions), sign out everywhere
+  - [x] Dark theme through CSS variables, with chart colours checked for colour blindness; phone layout for every page
+  - [x] Form validation tests; Playwright test of the whole workflow on its own database, with no page wider than 375 px in either theme
+  - [x] Teaching note 10
+  - [ ] Deferred: ML training in the browser test, other browsers, scheduled or emailed reports
 - [ ] M11 Security hardening, CI/CD, deployment, documentation

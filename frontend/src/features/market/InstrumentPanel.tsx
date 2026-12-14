@@ -32,7 +32,10 @@ const todayIso = () => new Date().toISOString().slice(0, 10)
 function SourceBanner({ provider }: { provider: Provider }) {
   if (provider.is_synthetic) {
     return (
-      <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+      <div
+        role="note"
+        className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+      >
         <strong className="font-semibold">⚠ Synthetic demo data.</strong> {provider.disclaimer}{' '}
         <Term definition={GLOSSARY.synthetic}>
           <span className="sr-only">About synthetic data</span>
@@ -53,7 +56,7 @@ function SourceBanner({ provider }: { provider: Provider }) {
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-surface p-4 shadow-sm">
       <p className="text-xs text-slate-500">{label}</p>
       <p className="figure mt-1 text-lg font-semibold text-slate-900">{value}</p>
       {sub && <p className="figure text-xs text-slate-500">{sub}</p>}
@@ -88,33 +91,37 @@ function PeriodStats({ bars, basis }: { bars: PriceBar[]; basis: PriceBasis }) {
 function RecentBarsTable({ bars }: { bars: PriceBar[] }) {
   const recent = bars.slice(-10).reverse()
   return (
-    <table className="w-full text-left text-xs">
-      <caption className="mb-2 text-left text-sm font-medium text-slate-700">
-        <Term definition={GLOSSARY.ohlcv}>Latest 10 bars (OHLCV)</Term>
-      </caption>
-      <thead className="text-slate-500">
-        <tr>
-          {['Date', 'Open', 'High', 'Low', 'Close', 'Adj. close', 'Volume'].map((h) => (
-            <th key={h} scope="col" className="py-1 pr-2 font-medium">
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody className="figure text-slate-700">
-        {recent.map((bar) => (
-          <tr key={bar.trade_date} className="border-t border-slate-100">
-            <td className="py-1 pr-2">{formatDate(bar.trade_date)}</td>
-            <td className="py-1 pr-2">{formatNumber(bar.open)}</td>
-            <td className="py-1 pr-2">{formatNumber(bar.high)}</td>
-            <td className="py-1 pr-2">{formatNumber(bar.low)}</td>
-            <td className="py-1 pr-2 font-medium text-slate-900">{formatNumber(bar.close)}</td>
-            <td className="py-1 pr-2">{bar.adj_close !== null ? formatNumber(bar.adj_close) : '—'}</td>
-            <td className="py-1 pr-2">{bar.volume !== null ? formatNumber(bar.volume) : '—'}</td>
+    <div className="relative overflow-x-auto">
+      <table className="w-full text-left text-xs whitespace-nowrap">
+        <caption className="mb-2 text-left text-sm font-medium text-slate-700">
+          <Term definition={GLOSSARY.ohlcv}>Latest 10 bars (OHLCV)</Term>
+        </caption>
+        <thead className="text-slate-500">
+          <tr>
+            {['Date', 'Open', 'High', 'Low', 'Close', 'Adj. close', 'Volume'].map((h) => (
+              <th key={h} scope="col" className="py-1 pr-2 font-medium">
+                {h}
+              </th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody className="figure text-slate-700">
+          {recent.map((bar) => (
+            <tr key={bar.trade_date} className="border-t border-slate-100">
+              <td className="py-1 pr-2">{formatDate(bar.trade_date)}</td>
+              <td className="py-1 pr-2">{formatNumber(bar.open)}</td>
+              <td className="py-1 pr-2">{formatNumber(bar.high)}</td>
+              <td className="py-1 pr-2">{formatNumber(bar.low)}</td>
+              <td className="py-1 pr-2 font-medium text-slate-900">{formatNumber(bar.close)}</td>
+              <td className="py-1 pr-2">
+                {bar.adj_close !== null ? formatNumber(bar.adj_close) : '—'}
+              </td>
+              <td className="py-1 pr-2">{bar.volume !== null ? formatNumber(bar.volume) : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -127,7 +134,7 @@ function SyncControl({ symbol, provider }: { symbol: string; provider: Provider 
         type="button"
         onClick={() => sync.mutate(provider.name)}
         disabled={sync.isPending}
-        className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none disabled:opacity-60"
+        className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-on-ink shadow-sm transition hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none disabled:opacity-60"
       >
         {sync.isPending ? 'Syncing…' : `Sync from ${provider.label}`}
       </button>
@@ -199,7 +206,7 @@ export function InstrumentPanel({ symbol }: { symbol: string }) {
           <select
             value={source}
             onChange={(event) => setChosenSource(event.target.value)}
-            className="ml-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
+            className="ml-1 rounded-md border border-slate-300 bg-surface px-2 py-1 text-sm"
           >
             {providers.data?.map((p) => (
               <option key={p.name} value={p.name}>
@@ -213,7 +220,7 @@ export function InstrumentPanel({ symbol }: { symbol: string }) {
       <SourceBanner provider={provider} />
 
       {history.freshness.latest_trade_date === null ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-surface p-8 text-center">
           <p className="text-sm text-slate-600">
             No {provider.label} prices are stored for {history.symbol} yet.
           </p>

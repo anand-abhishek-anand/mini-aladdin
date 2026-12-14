@@ -19,7 +19,7 @@ function CreatePortfolioForm() {
   return (
     <Card title="New portfolio">
       <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
-        <label className="flex-1 text-sm font-medium text-slate-700">
+        <label className="min-w-56 flex-1 text-sm font-medium text-slate-700">
           Name
           <input
             required
@@ -35,7 +35,7 @@ function CreatePortfolioForm() {
           <select
             value={benchmark}
             onChange={(event) => setBenchmark(event.target.value)}
-            className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="mt-1 block rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm"
           >
             {benchmarks.data?.map((b) => (
               <option key={b.code} value={b.code}>
@@ -48,7 +48,7 @@ function CreatePortfolioForm() {
         <button
           type="submit"
           disabled={create.isPending}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60"
+          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-on-ink hover:bg-slate-700 disabled:opacity-60"
         >
           Create
         </button>
@@ -74,7 +74,7 @@ export function PortfoliosPage() {
         </p>
       )}
       {portfolios.data?.length === 0 && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+        <p className="rounded-xl border border-dashed border-slate-300 bg-surface p-8 text-center text-sm text-slate-600">
           No portfolios yet. Create one below, then record a deposit and your first trade.
         </p>
       )}
@@ -83,7 +83,7 @@ export function PortfoliosPage() {
           <li key={p.id}>
             <Link
               to={`/portfolios/${p.id}`}
-              className="block rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+              className="block rounded-xl border border-slate-200 bg-surface p-5 shadow-sm transition hover:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
             >
               <p className="font-semibold text-slate-900">{p.name}</p>
               <p className="mt-1 text-xs text-slate-500">

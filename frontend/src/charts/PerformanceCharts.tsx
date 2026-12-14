@@ -22,12 +22,12 @@ import {
 
 // Categorical slots 1 and 2 of the validated palette. Orange is under 3:1 on white, so it
 // always ships with a legend + direct label and the monthly table as a text alternative.
-export const PORTFOLIO = '#257de0'
-export const BENCHMARK = '#f47230'
-const CONTRIBUTIONS = '#94a3b8' // neutral: context, not a series to compare
-const DRAWDOWN = '#ec4647'
-const GRID = '#e5e7eb'
-const AXIS_INK = '#666666'
+export const PORTFOLIO = 'var(--chart-blue)'
+export const BENCHMARK = 'var(--chart-orange)'
+const CONTRIBUTIONS = 'var(--chart-context)' // neutral: context, not a series to compare
+const DRAWDOWN = 'var(--chart-red)'
+const GRID = 'var(--chart-grid)'
+const AXIS_INK = 'var(--chart-axis)'
 const SYNC_ID = 'performance'
 
 /** Month-year ticks for long windows; day-month when the window is only a few months. */
@@ -81,7 +81,7 @@ function TooltipBox({
 }) {
   if (!active || !label) return null
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md">
+    <div className="rounded-lg border border-slate-200 bg-surface px-3 py-2 text-xs shadow-md">
       <p className="mb-1 font-medium text-slate-900">{formatDate(label)}</p>
       <dl className="figure grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-slate-600">
         {rows.map((row) => (
@@ -156,9 +156,9 @@ export function CumulativeReturnChart({
               axisLine={false}
               {...axisProps}
             />
-            <ReferenceLine y={0} stroke="#94a3b8" />
+            <ReferenceLine y={0} stroke="var(--chart-context)" />
             <Tooltip
-              cursor={{ stroke: '#94a3b8', strokeWidth: 1 }}
+              cursor={{ stroke: 'var(--chart-context)', strokeWidth: 1 }}
               content={({ active, label, payload }) => (
                 <TooltipBox
                   active={active}
@@ -183,7 +183,7 @@ export function CumulativeReturnChart({
               stroke={PORTFOLIO}
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 4, stroke: '#ffffff', strokeWidth: 2, fill: PORTFOLIO }}
+              activeDot={{ r: 4, stroke: 'var(--color-surface)', strokeWidth: 2, fill: PORTFOLIO }}
               isAnimationActive={false}
               connectNulls
             />
@@ -194,7 +194,12 @@ export function CumulativeReturnChart({
                 strokeWidth={2}
                 strokeDasharray="6 3"
                 dot={false}
-                activeDot={{ r: 4, stroke: '#ffffff', strokeWidth: 2, fill: BENCHMARK }}
+                activeDot={{
+                  r: 4,
+                  stroke: 'var(--color-surface)',
+                  strokeWidth: 2,
+                  fill: BENCHMARK,
+                }}
                 isAnimationActive={false}
                 connectNulls
               />
@@ -238,7 +243,7 @@ export function ValueChart({ series }: { series: SeriesPoint[] }) {
               {...axisProps}
             />
             <Tooltip
-              cursor={{ stroke: '#94a3b8', strokeWidth: 1 }}
+              cursor={{ stroke: 'var(--chart-context)', strokeWidth: 1 }}
               content={({ active, label, payload }) => (
                 <TooltipBox
                   active={active}
@@ -272,7 +277,7 @@ export function ValueChart({ series }: { series: SeriesPoint[] }) {
               stroke={PORTFOLIO}
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 4, stroke: '#ffffff', strokeWidth: 2, fill: PORTFOLIO }}
+              activeDot={{ r: 4, stroke: 'var(--color-surface)', strokeWidth: 2, fill: PORTFOLIO }}
               isAnimationActive={false}
               connectNulls={false}
             />
@@ -303,7 +308,7 @@ export function DrawdownChart({ series }: { series: SeriesPoint[] }) {
               {...axisProps}
             />
             <Tooltip
-              cursor={{ stroke: '#94a3b8', strokeWidth: 1 }}
+              cursor={{ stroke: 'var(--chart-context)', strokeWidth: 1 }}
               content={({ active, label, payload }) => {
                 const value = num(payload?.[0]?.value)
                 return (
@@ -362,9 +367,18 @@ export function RollingChart({
       {available ? (
         <div className="h-40">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} syncId={SYNC_ID} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+            <LineChart
+              data={data}
+              syncId={SYNC_ID}
+              margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+            >
               <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis dataKey="date" tickFormatter={dateTick(series)} minTickGap={48} {...axisProps} />
+              <XAxis
+                dataKey="date"
+                tickFormatter={dateTick(series)}
+                minTickGap={48}
+                {...axisProps}
+              />
               <YAxis
                 tickFormatter={
                   field === 'rolling_volatility'
@@ -375,16 +389,20 @@ export function RollingChart({
                 axisLine={false}
                 {...axisProps}
               />
-              {field === 'rolling_sharpe' && <ReferenceLine y={0} stroke="#94a3b8" />}
+              {field === 'rolling_sharpe' && <ReferenceLine y={0} stroke="var(--chart-context)" />}
               <Tooltip
-                cursor={{ stroke: '#94a3b8', strokeWidth: 1 }}
+                cursor={{ stroke: 'var(--chart-context)', strokeWidth: 1 }}
                 content={({ active, label: day, payload }) => {
                   const value = num(payload?.[0]?.value)
                   return (
                     <TooltipBox
                       active={active}
                       label={day as string}
-                      rows={value === null ? [] : [{ name: label, color: PORTFOLIO, value: format(value) }]}
+                      rows={
+                        value === null
+                          ? []
+                          : [{ name: label, color: PORTFOLIO, value: format(value) }]
+                      }
                     />
                   )
                 }}

@@ -10,7 +10,7 @@ export function Card({ title, aside, children }: CardProps) {
   return (
     <section
       aria-label={title}
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
     >
       <header className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold tracking-wide text-slate-700 uppercase">{title}</h2>

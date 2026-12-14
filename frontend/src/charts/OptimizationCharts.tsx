@@ -17,17 +17,17 @@ import { formatDate, formatPercent } from '../utils/format'
 // Four methods, validated for all pairs (colour-blind separation included). Today's weights and
 // the benchmark are references, so they wear neutral inks; the tables repeat every number.
 const COLORS: Record<string, string> = {
-  EQUAL_WEIGHT: '#257de0',
-  MIN_VARIANCE: '#1baf7a',
-  RISK_PARITY: '#4a3aa7',
-  MAX_SHARPE: '#f47230',
-  CURRENT: '#191919',
-  BENCHMARK: '#9c9c9c',
+  EQUAL_WEIGHT: 'var(--chart-blue)',
+  MIN_VARIANCE: 'var(--chart-aqua)',
+  RISK_PARITY: 'var(--chart-violet)',
+  MAX_SHARPE: 'var(--chart-orange)',
+  CURRENT: 'var(--chart-ink)',
+  BENCHMARK: 'var(--chart-muted)',
 }
-const STOCK = '#b8bec8'
-const FRONTIER = '#666666'
-const GRID = '#e5e7eb'
-const AXIS = { tick: { fill: '#666666', fontSize: 11 }, tickLine: false } as const
+const STOCK = 'var(--chart-stock)'
+const FRONTIER = 'var(--chart-axis)'
+const GRID = 'var(--chart-grid)'
+const AXIS = { tick: { fill: 'var(--chart-axis)', fontSize: 11 }, tickLine: false } as const
 
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`
 const color = (method: string) => COLORS[method] ?? FRONTIER
@@ -87,7 +87,7 @@ export function FrontierChart({ report }: { report: OptimizationReport }) {
                 position: 'insideBottom',
                 offset: -8,
                 fontSize: 11,
-                fill: '#666666',
+                fill: 'var(--chart-axis)',
               }}
               {...AXIS}
             />
@@ -102,7 +102,7 @@ export function FrontierChart({ report }: { report: OptimizationReport }) {
                 angle: -90,
                 position: 'insideLeft',
                 fontSize: 11,
-                fill: '#666666',
+                fill: 'var(--chart-axis)',
                 dy: 45,
               }}
               {...AXIS}
@@ -113,7 +113,7 @@ export function FrontierChart({ report }: { report: OptimizationReport }) {
                 const dot = payload?.[0]?.payload as Dot | undefined
                 if (!active || !dot) return null
                 return (
-                  <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md">
+                  <div className="rounded-lg border border-slate-200 bg-surface px-3 py-2 text-xs shadow-md">
                     <p className="font-medium text-slate-900">{dot.name}</p>
                     <p className="figure text-slate-600">
                       volatility {(dot.x * 100).toFixed(1)}%, expected {(dot.y * 100).toFixed(1)}%
@@ -140,7 +140,7 @@ export function FrontierChart({ report }: { report: OptimizationReport }) {
                     cy={cy}
                     r={6}
                     fill={color(p.method)}
-                    stroke="#ffffff"
+                    stroke="var(--color-surface)"
                     strokeWidth={2}
                   />
                 )}
@@ -200,12 +200,12 @@ export function BacktestChart({ backtest }: { backtest: OptimizationBacktest }) 
               {...AXIS}
             />
             <YAxis tickFormatter={pct} width={52} axisLine={false} {...AXIS} />
-            <ReferenceLine y={0} stroke="#94a3b8" />
+            <ReferenceLine y={0} stroke="var(--chart-context)" />
             <Tooltip
-              cursor={{ stroke: '#94a3b8', strokeWidth: 1 }}
+              cursor={{ stroke: 'var(--chart-context)', strokeWidth: 1 }}
               content={({ active, label: day, payload }) =>
                 active && day ? (
-                  <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md">
+                  <div className="rounded-lg border border-slate-200 bg-surface px-3 py-2 text-xs shadow-md">
                     <p className="mb-1 font-medium text-slate-900">{formatDate(String(day))}</p>
                     <dl className="figure grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-slate-600">
                       {(payload ?? []).map((item) => (

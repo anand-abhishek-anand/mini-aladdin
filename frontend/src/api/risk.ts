@@ -7,6 +7,7 @@ import type {
   VaRRequest,
 } from '../types/api'
 import { apiClient } from './client'
+import { downloadFile } from './files'
 
 // Simulations and a multi-scenario stress run can take a few seconds on a large portfolio.
 const LONG = { timeout: 60_000 }
@@ -38,27 +39,5 @@ export async function listRiskRuns(portfolioId: string): Promise<RiskRunSummary[
   return data
 }
 
-/**
- * Downloads go through the authenticated client (a plain link would not carry the token),
- * then are handed to the browser as a file.
- */
-export async function downloadRiskRun(
-  portfolioId: string,
-  runId: string,
-  format: 'csv' | 'json',
-): Promise<void> {
-  const response = await apiClient.get<Blob>(`${base(portfolioId)}/runs/${runId}/export`, {
-    params: { format },
-    responseType: 'blob',
-  })
-  const disposition = String(response.headers['content-disposition'] ?? '')
-  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `risk-run.${format}`
-  const url = URL.createObjectURL(response.data)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
-}
+export const downloadRiskRun = (portfolioId: string, runId: string, format: 'csv' | 'json') =>
+  downloadFile(`${base(portfolioId)}/runs/${runId}/export`, { format }, `risk-run.${format}`)

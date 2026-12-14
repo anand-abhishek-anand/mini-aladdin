@@ -205,7 +205,7 @@ function Settings({
         <button
           type="submit"
           disabled={pending || count < 2}
-          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none disabled:opacity-60"
+          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-ink hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none disabled:opacity-60"
         >
           {pending ? 'Optimising…' : 'Compare weightings'}
         </button>
@@ -231,12 +231,12 @@ function limitsText({ request }: OptimizationReport): string {
 
 function ComparisonTable({ report }: { report: OptimizationReport }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">Weightings compared on estimated risk and return</caption>
         <thead>
           <tr className={HEAD}>
-            <th className="py-2 pr-3 font-medium">Weighting</th>
+            <th className="min-w-44 py-2 pr-3 font-medium">Weighting</th>
             <th className="py-2 pr-3 text-right font-medium">Est. volatility</th>
             <th className="py-2 pr-3 text-right font-medium">Expected return</th>
             <th className="py-2 pr-3 text-right font-medium">Est. Sharpe</th>
@@ -294,7 +294,7 @@ function BacktestCard({ backtest }: { backtest: OptimizationBacktest }) {
         is what the optimiser estimated each time; <strong>delivered</strong> is what happened next.
       </p>
       <BacktestChart backtest={backtest} />
-      <div className="mt-4 overflow-x-auto">
+      <div className="relative mt-4 overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Walk-forward results after trading costs</caption>
           <thead>
@@ -388,7 +388,7 @@ function WeightsCard({ report }: { report: OptimizationReport }) {
         />
       }
     >
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">{portfolio.label} weights against today&apos;s</caption>
           <thead>
@@ -413,8 +413,8 @@ function WeightsCard({ report }: { report: OptimizationReport }) {
                   </span>
                 </td>
                 <td className="w-1/4 space-y-1 py-2 pr-3">
-                  {bar(asset.current_weight, '#94a3b8')}
-                  {bar(p?.weight ?? 0, '#257de0')}
+                  {bar(asset.current_weight, 'var(--chart-context)')}
+                  {bar(p?.weight ?? 0, 'var(--chart-blue)')}
                 </td>
                 <td className={CELL}>{pct(asset.current_weight)}</td>
                 <td className={`${CELL} font-medium text-slate-900`}>{pct(p?.weight)}</td>
@@ -443,7 +443,7 @@ function EstimatesCard({ report }: { report: OptimizationReport }) {
         way to the group&apos;s average, because history says so little about them: look at the ±
         column.
       </p>
-      <div className="mt-3 overflow-x-auto">
+      <div className="relative mt-3 overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Estimated return and volatility of each stock</caption>
           <thead>
@@ -500,7 +500,7 @@ function History({
               <button
                 type="button"
                 onClick={() => onOpen(run.run_group)}
-                className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-md border border-slate-300 bg-surface px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 Open
               </button>
@@ -617,7 +617,7 @@ export function OptimizationPage() {
       {stored.isPending && <p className="text-sm text-slate-500">Loading the last run…</p>}
       {stored.isError && <ErrorPanel>{(stored.error as ApiError).message}</ErrorPanel>}
       {report === null && !run.isPending && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-surface p-8 text-center text-sm text-slate-600">
           No comparison yet. Choose stocks and limits above, then run one.
         </div>
       )}

@@ -82,7 +82,7 @@ function TrainPanel() {
               onSuccess: (accepted) => setTaskId(accepted.task_id),
             })
           }
-          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
+          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-ink shadow-sm hover:bg-brand-700 disabled:opacity-50"
         >
           {running ? 'Training…' : 'Train and validate'}
         </button>
@@ -167,7 +167,7 @@ function ValidationTable({ detail }: { detail: MLModelDetail }) {
     ...Object.keys(detail.candidates[0]?.mean ?? {}).filter((k) => k !== primary),
   ]
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">Walk-forward scores of every candidate</caption>
         <thead>
@@ -249,7 +249,7 @@ function PredictionTable({
     <div className="max-h-[32rem] overflow-y-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">{data.label}</caption>
-        <thead className="sticky top-0 bg-white">
+        <thead className="sticky top-0 bg-surface">
           <tr className="border-b border-slate-200 text-left text-xs text-slate-500 uppercase">
             <th className="py-2 pr-3 font-medium">Stock</th>
             <th className="py-2 pr-3 font-medium">Sector</th>

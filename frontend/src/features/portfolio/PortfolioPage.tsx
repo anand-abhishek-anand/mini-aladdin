@@ -1,7 +1,13 @@
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
+import type { ApiError } from '../../api/client'
+import { downloadLedger } from '../../api/reports'
 import { Card } from '../../components/Card'
+import { ErrorText } from '../../components/forms'
+import { Pnl } from '../../components/Pnl'
+import { Tile } from '../../components/Tile'
 import type { Holding, PortfolioSummary, Transaction } from '../../types/api'
 import { formatDate, formatINR, formatNumber, formatPercent } from '../../utils/format'
 import { TransactionForm } from './TransactionForm'
@@ -17,41 +23,6 @@ const num = (value: string | null | undefined) => (value == null ? null : Number
 const inr = (value: string | null | undefined) => {
   const n = num(value)
   return n === null ? '—' : formatINR(n)
-}
-
-/** Gains and losses carry a sign and an arrow, not just a colour. */
-function Pnl({ value, pct }: { value: string | null; pct?: string | null }) {
-  const n = num(value)
-  if (n === null) return <span className="text-slate-400">—</span>
-  const tone = n > 0 ? 'text-emerald-700' : n < 0 ? 'text-rose-700' : 'text-slate-700'
-  const arrow = n > 0 ? '▲' : n < 0 ? '▼' : ''
-  const p = num(pct)
-  return (
-    <span className={`figure ${tone}`}>
-      <span aria-hidden>{arrow} </span>
-      {n > 0 ? '+' : n < 0 ? '−' : ''}
-      {formatINR(Math.abs(n))}
-      {p !== null && <span className="text-xs"> ({formatPercent(p)})</span>}
-    </span>
-  )
-}
-
-function Tile({
-  label,
-  children,
-  sub,
-}: {
-  label: string
-  children: React.ReactNode
-  sub?: string
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="figure mt-1 text-lg font-semibold text-slate-900">{children}</p>
-      {sub && <p className="text-xs text-slate-500">{sub}</p>}
-    </div>
-  )
 }
 
 function SummaryTiles({ summary }: { summary: PortfolioSummary }) {
@@ -106,7 +77,7 @@ function SummaryTiles({ summary }: { summary: PortfolioSummary }) {
 
 function HoldingsTable({ rows, closed = false }: { rows: Holding[]; closed?: boolean }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="text-xs text-slate-500">
           <tr>
@@ -268,7 +239,7 @@ function describe(t: Transaction): string {
 
 function TransactionsTable({ portfolioId, rows }: { portfolioId: string; rows: Transaction[] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="text-xs text-slate-500">
           <tr>
@@ -303,7 +274,7 @@ function TransactionsTable({ portfolioId, rows }: { portfolioId: string; rows: T
                 key={t.id}
                 className={`border-t border-slate-100 align-top ${inactive ? 'text-slate-400' : ''}`}
               >
-                <td className="py-2 pr-3">{formatDate(t.trade_date)}</td>
+                <td className="py-2 pr-3 whitespace-nowrap">{formatDate(t.trade_date)}</td>
                 <td className="py-2 pr-3">
                   {t.txn_type.replace('_ADJUSTMENT', '').toLowerCase()}
                   {t.status === 'REVERSED' && <span className="block text-xs">reversed</span>}
@@ -360,6 +331,7 @@ export function PortfolioPage() {
   const portfolio = usePortfolio(portfolioId)
   const summary = useSummary(portfolioId)
   const transactions = useTransactions(portfolioId)
+  const ledger = useMutation<void, ApiError>({ mutationFn: () => downloadLedger(portfolioId) })
 
   if (portfolio.isError) {
     return (
@@ -403,21 +375,27 @@ export function PortfolioPage() {
             <ReconcileBadge portfolioId={p.id} />
             <Link
               to={`/portfolios/${p.id}/performance`}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+              className="rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
             >
               Performance &amp; analytics →
             </Link>
             <Link
               to={`/portfolios/${p.id}/risk`}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+              className="rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
             >
               Risk &amp; stress tests →
             </Link>
             <Link
               to={`/portfolios/${p.id}/optimization`}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+              className="rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
             >
               Optimise →
+            </Link>
+            <Link
+              to={`/portfolios/${p.id}/report`}
+              className="rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+            >
+              Report →
             </Link>
           </div>
         )}
@@ -441,11 +419,22 @@ export function PortfolioPage() {
       <Card
         title="Transactions"
         aside={
-          <span className="text-xs text-slate-500">
+          <span className="text-right text-xs text-slate-500">
             {transactions.data?.total ?? 0} entries · newest first
+            {p.transaction_count > 0 && (
+              <button
+                type="button"
+                disabled={ledger.isPending}
+                onClick={() => ledger.mutate()}
+                className="ml-3 font-medium text-brand-600 hover:underline disabled:opacity-60"
+              >
+                Download CSV
+              </button>
+            )}
           </span>
         }
       >
+        <ErrorText error={ledger.error} />
         {transactions.data && transactions.data.items.length > 0 ? (
           <TransactionsTable portfolioId={p.id} rows={transactions.data.items} />
         ) : (

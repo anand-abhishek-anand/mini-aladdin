@@ -23,6 +23,26 @@ export async function login(email: string, password: string): Promise<User> {
   return data.user
 }
 
+export async function changeName(fullName: string): Promise<void> {
+  const { data } = await apiClient.patch<User>('/auth/me', { full_name: fullName })
+  const token = session.accessToken()
+  if (token) session.signIn(data, token) // the header shows the new name at once
+}
+
+/** The server ends every other session and gives this browser a new one. */
+export async function changePassword(current: string, next: string): Promise<void> {
+  const { data } = await apiClient.post<TokenResponse>('/auth/password', {
+    current_password: current,
+    new_password: next,
+  })
+  session.signIn(data.user, data.access_token)
+}
+
+export async function logoutEverywhere(): Promise<void> {
+  await apiClient.post('/auth/logout-all')
+  session.signOut()
+}
+
 let inFlight: Promise<boolean> | null = null
 
 /**

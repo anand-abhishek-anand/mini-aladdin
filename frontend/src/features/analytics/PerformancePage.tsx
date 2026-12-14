@@ -59,7 +59,7 @@ function tone(value: number | null): string {
 function MetricTile({ metric }: { metric: Metric }) {
   const signed = metric.kind === 'percent' && !UNSIGNED.has(metric.key)
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-surface p-4 shadow-sm">
       <p className="text-xs text-slate-500">
         {metric.label}
         {metric.annualised && <span className="text-slate-400"> · p.a.</span>}
@@ -86,7 +86,7 @@ function MoneyLine({ report }: { report: PerformanceReport }) {
     ['Gain from investments', report.investment_gain],
   ]
   return (
-    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm md:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-surface p-4 text-sm shadow-sm md:grid-cols-4">
       {items.map(([label, value]) => (
         <div key={label}>
           <dt className="text-xs text-slate-500">{label}</dt>
@@ -216,8 +216,8 @@ function ContributionTable({ report }: { report: PerformanceReport }) {
       </table>
       {report.contribution_residual !== null && (
         <p className="mt-2 text-xs text-slate-500">
-          Contributions are summed daily (each day&apos;s gain ÷ that day&apos;s capital). Their
-          sum differs from the compounded time-weighted return by{' '}
+          Contributions are summed daily (each day&apos;s gain ÷ that day&apos;s capital). Their sum
+          differs from the compounded time-weighted return by{' '}
           <span className="figure">{formatPercent(report.contribution_residual)}</span>: the
           compounding effect, which belongs to no single holding. Because each day is weighed by
           that day&apos;s capital, a holding can lose rupees overall yet contribute positively (its
@@ -241,7 +241,7 @@ function AllocationBars({ title, slices }: { title: string; slices: AllocationSl
             </div>
             <div className="mt-0.5 h-1.5 rounded-full bg-slate-100" aria-hidden>
               <div
-                className="h-1.5 rounded-full bg-[#257de0]"
+                className="h-1.5 rounded-full bg-(--chart-blue)"
                 style={{ width: `${Math.max(0, Math.min(1, s.weight)) * 100}%` }}
               />
             </div>
@@ -254,17 +254,14 @@ function AllocationBars({ title, slices }: { title: string; slices: AllocationSl
 
 /** Diverging blue (+1) ↔ gray (0) ↔ red (−1). The number is always printed in the cell. */
 function correlationColour(value: number): string {
-  const mix = (a: number[], b: number[], t: number) =>
-    a.map((x, i) => Math.round(x + ((b[i] ?? x) - x) * t))
-  const neutral = [239, 239, 239]
-  const pole = value >= 0 ? [35, 112, 205] : [236, 70, 71]
-  const [r, g, b] = mix(neutral, pole, Math.min(1, Math.abs(value)))
-  return `rgb(${r}, ${g}, ${b})`
+  const pole = value >= 0 ? 'var(--chart-heat-up)' : 'var(--chart-heat-down)'
+  const share = Math.round(Math.min(1, Math.abs(value)) * 100)
+  return `color-mix(in srgb, ${pole} ${share}%, var(--chart-neutral))`
 }
 
 function CorrelationMatrix({ report }: { report: CorrelationReport }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="text-xs">
         <caption className="mb-2 text-left text-xs text-slate-500">
           Daily returns, {report.start && formatDate(report.start)} –{' '}
@@ -289,10 +286,10 @@ function CorrelationMatrix({ report }: { report: CorrelationReport }) {
               {report.correlation[i]?.map((value, j) => (
                 <td
                   key={report.symbols[j]}
-                  className="h-9 w-14 border-2 border-white text-center"
+                  className="h-9 w-14 border-2 border-surface text-center"
                   style={{
                     background: correlationColour(value),
-                    color: Math.abs(value) > 0.55 ? '#ffffff' : '#191919',
+                    color: Math.abs(value) > 0.55 ? 'white' : 'var(--chart-ink)',
                   }}
                 >
                   {value.toFixed(2)}
@@ -316,19 +313,23 @@ function CorrelationCard({ portfolioId }: { portfolioId: string }) {
   return (
     <Card title="Correlation of holdings">
       {correlation.isPending && <p className="text-sm text-slate-500">Loading…</p>}
-      {correlation.isError && (
-        <p className="text-sm text-slate-600">{correlation.error.message}</p>
-      )}
+      {correlation.isError && <p className="text-sm text-slate-600">{correlation.error.message}</p>}
       {correlation.data && <CorrelationMatrix report={correlation.data} />}
       <p className="mt-3 text-xs text-slate-500">
-        +1: always move together · 0: unrelated · −1: move opposite. Low correlations are what
-        make diversification work, and they tend to rise in a crash.
+        +1: always move together · 0: unrelated · −1: move opposite. Low correlations are what make
+        diversification work, and they tend to rise in a crash.
       </p>
     </Card>
   )
 }
 
-function RiskFreeForm({ value, onApply }: { value: number; onApply: (v: number | undefined) => void }) {
+function RiskFreeForm({
+  value,
+  onApply,
+}: {
+  value: number
+  onApply: (v: number | undefined) => void
+}) {
   const [text, setText] = useState('')
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -350,7 +351,7 @@ function RiskFreeForm({ value, onApply }: { value: number; onApply: (v: number |
       </label>
       <button
         type="submit"
-        className="rounded-md border border-slate-300 bg-white px-2 py-1 font-medium text-slate-700 hover:bg-slate-50"
+        className="rounded-md border border-slate-300 bg-surface px-2 py-1 font-medium text-slate-700 hover:bg-slate-50"
       >
         Apply
       </button>
@@ -361,7 +362,7 @@ function RiskFreeForm({ value, onApply }: { value: number; onApply: (v: number |
 function EmptyState({ message, code }: { message: string; code: string }) {
   const needsPrices = code === 'NO_PRICE_HISTORY' || code === 'NO_DATA_IN_WINDOW'
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+    <div className="rounded-xl border border-dashed border-slate-300 bg-surface p-8 text-center text-sm text-slate-600">
       <p role="alert">{message}</p>
       {needsPrices && (
         <Link to="/market" className="mt-3 inline-block text-brand-600 hover:underline">
@@ -400,7 +401,10 @@ export function PerformancePage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link to={`/portfolios/${portfolioId}`} className="text-xs text-slate-500 hover:underline">
+          <Link
+            to={`/portfolios/${portfolioId}`}
+            className="text-xs text-slate-500 hover:underline"
+          >
             ← {portfolio.data?.name ?? 'Portfolio'}
           </Link>
           <h1 className="mt-1 text-2xl font-semibold text-slate-900">Performance</h1>
@@ -431,7 +435,10 @@ export function PerformancePage() {
       {report && (
         <>
           {report.warnings.length > 0 && (
-            <ul role="note" className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <ul
+              role="note"
+              className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+            >
               {report.warnings.map((w) => (
                 <li key={w}>
                   <span aria-hidden>⚠ </span>
@@ -450,10 +457,7 @@ export function PerformancePage() {
           <MoneyLine report={report} />
 
           <Card title="Growth vs benchmark">
-            <CumulativeReturnChart
-              series={report.series}
-              benchmarkLabel={report.benchmark_name}
-            />
+            <CumulativeReturnChart series={report.series} benchmarkLabel={report.benchmark_name} />
           </Card>
 
           <div className="grid gap-6 xl:grid-cols-2">
@@ -465,7 +469,9 @@ export function PerformancePage() {
               {report.max_drawdown && report.max_drawdown.depth < 0 && (
                 <p className="mt-2 text-xs text-slate-600">
                   Worst: <span className="figure">{formatPercent(report.max_drawdown.depth)}</span>{' '}
-                  {report.max_drawdown.peak && <>from the high of {formatDate(report.max_drawdown.peak)} </>}
+                  {report.max_drawdown.peak && (
+                    <>from the high of {formatDate(report.max_drawdown.peak)} </>
+                  )}
                   to {formatDate(report.max_drawdown.trough)},{' '}
                   {report.max_drawdown.recovered
                     ? `recovered on ${formatDate(report.max_drawdown.recovered)}`

@@ -205,7 +205,7 @@ function Composer({
           <select
             value={portfolioId}
             onChange={(event) => setChosen(event.target.value)}
-            className="rounded-md border border-slate-300 bg-white px-2 py-1"
+            className="rounded-md border border-slate-300 bg-surface px-2 py-1"
           >
             {!portfolios.data?.length && <option value="">no portfolio yet</option>}
             {portfolios.data?.map((p) => (
@@ -218,7 +218,7 @@ function Composer({
         <button
           type="submit"
           disabled={!ready}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-on-ink hover:bg-brand-700 disabled:opacity-50"
         >
           {pending ? 'Working…' : 'Ask'}
         </button>

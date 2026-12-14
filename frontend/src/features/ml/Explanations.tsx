@@ -8,8 +8,8 @@ import { useForecastExplanation, useModelExplanation } from './useML'
 
 // Validated palette: orange raises, blue lowers, around a neutral zero line. Every bar also
 // carries its signed number, so colour is never the only cue.
-const RAISES = '#f47230'
-const LOWERS = '#257de0'
+const RAISES = 'var(--chart-orange)'
+const LOWERS = 'var(--chart-blue)'
 
 const PLAIN_FEATURES = new Set(['vol_ratio_5_63', 'rsi_14', 'beta_63d', 'volume_ratio_5_63'])
 
@@ -244,7 +244,7 @@ function GlobalBody({ data }: { data: MLGlobalExplanation }) {
         family of inputs typically moves the {data.effect_on}; the last two columns show whether the
         forecasts on unseen quarters actually get worse without it.
       </p>
-      <div className="mt-3 overflow-x-auto">
+      <div className="relative mt-3 overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Importance of each family of inputs</caption>
           <thead>

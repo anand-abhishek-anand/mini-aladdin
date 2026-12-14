@@ -126,7 +126,7 @@ export function TransactionForm({ portfolioId }: { portfolioId: string }) {
                 setType(event.target.value as TransactionType)
                 create.reset()
               }}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm"
             >
               {(Object.keys(TYPE_LABELS) as TransactionType[]).map((t) => (
                 <option key={t} value={t}>
@@ -171,7 +171,10 @@ export function TransactionForm({ portfolioId }: { portfolioId: string }) {
                   className="figure mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
                 {HINTS[key] && (
-                  <span id={`txn-${key}-hint`} className="mt-0.5 block text-xs font-normal text-slate-500">
+                  <span
+                    id={`txn-${key}-hint`}
+                    className="mt-0.5 block text-xs font-normal text-slate-500"
+                  >
                     {HINTS[key]}
                   </span>
                 )}
@@ -193,7 +196,7 @@ export function TransactionForm({ portfolioId }: { portfolioId: string }) {
           <button
             type="submit"
             disabled={create.isPending}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60"
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-on-ink hover:bg-slate-700 disabled:opacity-60"
           >
             {create.isPending ? 'Saving…' : 'Save transaction'}
           </button>

@@ -11,6 +11,7 @@ from app.api.v1 import (
     ml,
     optimization,
     portfolios,
+    reports,
     risk,
 )
 
@@ -29,3 +30,4 @@ api_router.include_router(risk.router, dependencies=_signed_in)
 api_router.include_router(ml.router, dependencies=_signed_in)
 api_router.include_router(optimization.router, dependencies=_signed_in)
 api_router.include_router(assistant.router, dependencies=_signed_in)
+api_router.include_router(reports.router, dependencies=_signed_in)

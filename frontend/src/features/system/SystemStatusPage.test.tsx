@@ -10,7 +10,12 @@ vi.mock('../../api/health')
 const getLiveness = vi.mocked(healthApi.getLiveness)
 const getReadiness = vi.mocked(healthApi.getReadiness)
 
-const LIVE = { status: 'ok', app: 'Mini-Aladdin', version: '0.1.0', environment: 'development' } as const
+const LIVE = {
+  status: 'ok',
+  app: 'Mini-Aladdin',
+  version: '0.1.0',
+  environment: 'development',
+} as const
 
 describe('SystemStatusPage', () => {
   beforeEach(() => {
@@ -21,10 +26,15 @@ describe('SystemStatusPage', () => {
     getLiveness.mockResolvedValue(LIVE)
     getReadiness.mockResolvedValue({
       status: 'ready',
-      database: { status: 'up', latency_ms: 1.234, migration_revision: 'ea6c704b1cce', error: null },
+      database: {
+        status: 'up',
+        latency_ms: 1.234,
+        migration_revision: 'ea6c704b1cce',
+        error: null,
+      },
     })
 
-    renderRoute('/')
+    renderRoute('/status')
 
     const api = await screen.findByRole('region', { name: 'API' })
     expect(await within(api).findByText('Live')).toBeInTheDocument()
@@ -40,15 +50,22 @@ describe('SystemStatusPage', () => {
     getLiveness.mockResolvedValue(LIVE)
     getReadiness.mockResolvedValue({
       status: 'not_ready',
-      database: { status: 'down', latency_ms: null, migration_revision: null, error: 'OperationalError' },
+      database: {
+        status: 'down',
+        latency_ms: null,
+        migration_revision: null,
+        error: 'OperationalError',
+      },
     })
 
-    renderRoute('/')
+    renderRoute('/status')
 
     const db = await screen.findByRole('region', { name: 'Database' })
     expect(await within(db).findByText('Not ready')).toBeInTheDocument()
     expect(within(db).getByText('OperationalError')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'API' })).getByText('Live')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: 'API' })).getByText('Live'),
+    ).toBeInTheDocument()
   })
 
   it('shows an accessible error when the API is unreachable', async () => {
@@ -60,7 +77,7 @@ describe('SystemStatusPage', () => {
     getLiveness.mockRejectedValue(networkError)
     getReadiness.mockRejectedValue(networkError)
 
-    renderRoute('/')
+    renderRoute('/status')
 
     const alerts = await screen.findAllByRole('alert')
     expect(alerts).toHaveLength(2)
@@ -74,7 +91,7 @@ describe('SystemStatusPage', () => {
       status: 'ready',
       database: { status: 'up', latency_ms: 1, migration_revision: 'x', error: null },
     })
-    renderRoute('/')
+    renderRoute('/status')
     await screen.findByText('Ready')
 
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))

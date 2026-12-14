@@ -62,7 +62,10 @@ export function DataQualityPanel({ status }: { status: DataStatus }) {
             {issues.length > 0 && (
               <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
                 {issues.slice(0, 20).map((issue, i) => (
-                  <li key={`${issue.code}-${issue.trade_date}-${i}`} className={SEVERITY_STYLE[issue.severity]}>
+                  <li
+                    key={`${issue.code}-${issue.trade_date}-${i}`}
+                    className={SEVERITY_STYLE[issue.severity]}
+                  >
                     <span className="font-medium">{issue.severity}</span>
                     {issue.trade_date ? ` · ${formatDate(issue.trade_date)}` : ''} · {issue.message}
                   </li>
@@ -109,7 +112,9 @@ export function DataQualityPanel({ status }: { status: DataStatus }) {
                 <th className="py-1 font-medium">Started</th>
                 <th className="py-1 font-medium">Provider</th>
                 <th className="py-1 font-medium">Status</th>
-                <th className="py-1 font-medium" title="new / updated / rejected">Rows +/~/✕</th>
+                <th className="py-1 font-medium" title="new / updated / rejected">
+                  Rows +/~/✕
+                </th>
               </tr>
             </thead>
             <tbody className="figure text-slate-700">

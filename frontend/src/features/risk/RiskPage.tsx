@@ -104,7 +104,7 @@ function RunForm({ pending, onRun }: { pending: boolean; onRun: (body: VaRReques
         <select
           value={simulations}
           onChange={(event) => setSimulations(event.target.value)}
-          className="figure mt-1 block rounded-md border border-slate-300 bg-white px-2 py-1"
+          className="figure mt-1 block rounded-md border border-slate-300 bg-surface px-2 py-1"
         >
           <option value="10000">10,000</option>
           <option value="50000">50,000</option>
@@ -125,7 +125,7 @@ function RunForm({ pending, onRun }: { pending: boolean; onRun: (body: VaRReques
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none disabled:opacity-60"
+        className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-ink hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none disabled:opacity-60"
       >
         {pending ? 'Running…' : 'Run VaR analysis'}
       </button>
@@ -139,7 +139,7 @@ function RunForm({ pending, onRun }: { pending: boolean; onRun: (body: VaRReques
 
 function VaRTable({ report, level }: { report: RiskReport; level: number }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="text-xs text-slate-500">
           <tr>
@@ -198,7 +198,7 @@ function VaRTable({ report, level }: { report: RiskReport; level: number }) {
 
 function MethodCard({ method }: { method: MethodResult }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
+    <article className="rounded-xl border border-slate-200 bg-surface p-4 text-sm shadow-sm">
       <h3 className="font-semibold text-slate-900">{METHOD_LABELS[method.method]}</h3>
       <p className="mt-0.5 text-xs text-slate-500">{method.model}</p>
       <h4 className="mt-3 text-xs font-medium tracking-wide text-slate-600 uppercase">
@@ -223,7 +223,7 @@ function MethodCard({ method }: { method: MethodResult }) {
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-surface p-4 shadow-sm">
       <p className="text-xs text-slate-500">{label}</p>
       <p className="figure mt-1 text-lg font-semibold text-slate-900">{value}</p>
       {note && <p className="mt-0.5 text-xs text-slate-400">{note}</p>}
@@ -254,7 +254,7 @@ function DecompositionCard({ d, horizon }: { d: RiskDecomposition; horizon: numb
         />
       </div>
 
-      <div className="mt-5 overflow-x-auto">
+      <div className="relative mt-5 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <caption className="mb-2 text-left text-xs text-slate-500">
             Risk share uses Euler&apos;s rule: the holdings&apos; shares add up to 100% of the
@@ -296,7 +296,7 @@ function DecompositionCard({ d, horizon }: { d: RiskDecomposition; horizon: numb
                       <span className="w-10 text-right text-slate-600">{share(a.weight)}</span>
                       <div className="h-1.5 flex-1 rounded-full bg-slate-100" aria-hidden>
                         <div
-                          className="h-1.5 rounded-full bg-[#94a3b8]"
+                          className="h-1.5 rounded-full bg-(--chart-context)"
                           style={{
                             width: `${Math.min(1, Math.max(0, a.weight)) * 100}%`,
                           }}
@@ -309,7 +309,7 @@ function DecompositionCard({ d, horizon }: { d: RiskDecomposition; horizon: numb
                       </span>
                       <div className="h-1.5 flex-1 rounded-full bg-slate-100" aria-hidden>
                         <div
-                          className="h-1.5 rounded-full bg-[#257de0]"
+                          className="h-1.5 rounded-full bg-(--chart-blue)"
                           style={{
                             width: `${Math.min(1, Math.max(0, a.risk_share)) * 100}%`,
                           }}
@@ -332,11 +332,11 @@ function DecompositionCard({ d, horizon }: { d: RiskDecomposition; horizon: numb
         </table>
         <ul className="mt-2 flex gap-4 text-xs text-slate-600" aria-label="Legend">
           <li className="flex items-center gap-1.5">
-            <span aria-hidden className="h-1.5 w-3 rounded-full bg-[#94a3b8]" /> Weight (share of
-            total value)
+            <span aria-hidden className="h-1.5 w-3 rounded-full bg-(--chart-context)" /> Weight
+            (share of total value)
           </li>
           <li className="flex items-center gap-1.5">
-            <span aria-hidden className="h-1.5 w-3 rounded-full bg-[#257de0]" /> Risk share
+            <span aria-hidden className="h-1.5 w-3 rounded-full bg-(--chart-blue)" /> Risk share
           </li>
         </ul>
         <p className="mt-1 text-xs text-slate-500">
@@ -379,7 +379,7 @@ function DecompositionCard({ d, horizon }: { d: RiskDecomposition; horizon: numb
                 </div>
                 <div className="mt-0.5 h-1.5 rounded-full bg-slate-100" aria-hidden>
                   <div
-                    className="h-1.5 rounded-full bg-[#257de0]"
+                    className="h-1.5 rounded-full bg-(--chart-blue)"
                     style={{ width: `${weight * 100}%` }}
                   />
                 </div>
@@ -481,7 +481,7 @@ function RunHistory({ portfolioId }: { portfolioId: string }) {
                   key={format}
                   type="button"
                   onClick={() => void download(run.id, format)}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-md border border-slate-300 bg-surface px-2 py-1 font-medium text-slate-700 hover:bg-slate-50"
                 >
                   {format.toUpperCase()}
                 </button>
@@ -565,7 +565,7 @@ export function RiskPage() {
       )}
       {latest.isError && <ErrorPanel error={latest.error} />}
       {latest.data === null && !run.isPending && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-surface p-8 text-center text-sm text-slate-600">
           No risk analysis yet. Choose the settings above and run one.
         </div>
       )}
@@ -587,7 +587,7 @@ export function RiskPage() {
           )}
 
           {historical && (
-            <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-800 shadow-sm">
+            <p className="rounded-xl border border-slate-200 bg-surface p-4 text-sm text-slate-800 shadow-sm">
               {historical.statement}
             </p>
           )}
