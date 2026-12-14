@@ -325,6 +325,7 @@ your data or your Gemini quota.
 | `TEST_DATABASE_URL is not set` | Copy the variable from `.env.example` into `.env` |
 | `Activate.ps1 cannot be loaded` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | `RATE_LIMITED` (429) | Too many requests in a short time. The message says how long to wait |
+| `ports are not available ... 5000 ... forbidden by its access permissions` | Windows reserved the port for itself (`netsh interface ipv4 show excludedportrange protocol=tcp` lists them; they change after a restart). Set `MLFLOW_PORT=15000` in `.env`, and the same port in `MLFLOW_TRACKING_URI` |
 | Port 5432 already in use | Set `POSTGRES_PORT=5433` and update both URLs in `.env` |
 | `error during connect` / `docker` commands hang | Docker Desktop is not running (it does not always start after a reboot). Start it and wait for "Engine running" |
 | Sync fails with `RATE_LIMITED` or `PROVIDER_UNAVAILABLE` | Yahoo is throttling or down. Existing data is kept; retry later, or use `--provider demo` (labelled synthetic) |

@@ -15,6 +15,7 @@ user = os.environ["POSTGRES_USER"]
 password = os.environ["POSTGRES_PASSWORD"]
 host = os.environ.get("POSTGRES_HOST", "db")
 database = os.environ.get("MLFLOW_DATABASE", "mlflow")
+port = os.environ.get("MLFLOW_PORT", "5000")  # where the host publishes it
 
 with psycopg.connect(
     host=host,
@@ -45,6 +46,8 @@ os.execvp(
         "--artifacts-destination", "/mlartifacts",
         "--serve-artifacts",
         # Host-header check (DNS-rebinding protection): the names this server is reached by.
-        "--allowed-hosts", "mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000",
+        "--allowed-hosts",
+        "mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000,"
+        f"localhost:{port},127.0.0.1:{port}",
     ],
 )
