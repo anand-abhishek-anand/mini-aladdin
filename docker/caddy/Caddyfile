@@ -1,0 +1,42 @@
+# The only door to the production site. Caddy gets and renews the HTTPS certificate by itself: from
+# Let's Encrypt for a real domain, from its own private authority for "localhost".
+{
+	admin off
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		# Browsers must use HTTPS from now on. 0 on localhost: there it would also break
+		# http://localhost:3000, because browsers apply it to every port of a name.
+		Strict-Transport-Security "max-age={$HSTS_SECONDS:0}"
+		-Server
+	}
+
+	# Caddy replaces X-Forwarded-For with the real visitor, so nobody can invent an address to
+	# escape the request limits.
+	handle /api/* {
+		@large path /api/v1/assistant/documents
+		handle @large {
+			request_body {
+				max_size 12MB
+			}
+			reverse_proxy backend:8000
+		}
+		handle {
+			request_body {
+				max_size 256KB
+			}
+			reverse_proxy backend:8000 {
+				transport http {
+					response_header_timeout 120s
+				}
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy frontend:80
+	}
+}

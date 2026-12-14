@@ -17,15 +17,22 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.ratelimit import MemoryCounter, RateLimiter
 from app.main import create_app
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def use_own_limits(app: FastAPI) -> None:
+    """Count requests per test, not in the Redis of the app that may be running beside it."""
+    app.state.limiter = app.state.mcp.limiter = RateLimiter(MemoryCounter())
 
 
 def alembic_config(database_url: str) -> Config:
@@ -77,5 +84,6 @@ def db_session(engine: Engine) -> Iterator[Session]:
 def client(db_session: Session) -> Iterator[TestClient]:
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
+    use_own_limits(app)
     with TestClient(app) as test_client:
         yield test_client

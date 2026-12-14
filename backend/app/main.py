@@ -22,6 +22,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import register_middleware
+from app.core.ratelimit import build_limiter
 from app.schemas.errors import ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -36,7 +37,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_format)
 
-    mcp = McpEndpoint(settings)
+    limiter = build_limiter(settings)
+    mcp = McpEndpoint(settings, limiter)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -55,6 +57,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=settings.app_version,
         description=DISCLAIMER,
         lifespan=lifespan,
+        # The API description is for developers; strangers on a public site do not need the map.
+        openapi_url=None if settings.is_production else "/openapi.json",
         # Every endpoint documents the shared error envelope for client/server errors.
         responses={
             422: {"model": ErrorResponse, "description": "Validation error"},
@@ -77,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # A Route, not mount(): mount would answer /mcp with a redirect to /mcp/.
     app.router.routes.append(Route(f"{settings.api_v1_prefix}/mcp", mcp, include_in_schema=False))
     app.state.mcp = mcp
+    app.state.limiter = limiter
 
     @app.get("/", include_in_schema=False)
     def root() -> dict[str, str]:

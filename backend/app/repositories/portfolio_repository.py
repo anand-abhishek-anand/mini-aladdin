@@ -68,6 +68,11 @@ def list_portfolios(
     return [(p, int(n)) for p, n in session.execute(stmt).all()]
 
 
+def portfolio_count(session: Session, owner_id: uuid.UUID) -> int:
+    query = select(func.count()).select_from(Portfolio).where(Portfolio.owner_id == owner_id)
+    return session.scalar(query) or 0
+
+
 def portfolio_name_taken(
     session: Session, owner_id: uuid.UUID, name: str, exclude: uuid.UUID | None = None
 ) -> bool:

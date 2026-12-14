@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import AppSettings, CurrentUser, DbSession
+from app.api.deps import CALCULATION, AppSettings, CurrentUser, DbSession
 from app.providers.registry import ProviderRegistry, get_provider_registry
 from app.schemas.optimization import (
     OptimizationReport,
@@ -43,6 +43,7 @@ def universe(
 
 @router.post(
     "",
+    dependencies=[CALCULATION],
     response_model=OptimizationReport,
     summary="Compare optimised weightings, with a walk-forward test on unseen data",
 )

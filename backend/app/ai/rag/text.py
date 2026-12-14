@@ -8,12 +8,13 @@ single paragraph is longer than that.
 
 from __future__ import annotations
 
-import io
+import json
+import os
 import re
+import subprocess
+import sys
 from dataclasses import dataclass
-
-from pypdf import PdfReader
-from pypdf.errors import PyPdfError
+from pathlib import Path
 
 MAX_CHARS = 1_200
 MEDIA_TYPES = {".pdf": "application/pdf", ".md": "text/markdown", ".txt": "text/plain"}
@@ -37,10 +38,10 @@ class Extracted:
     passages: list[Passage]
 
 
-def extract(data: bytes, extension: str, *, max_pages: int) -> Extracted:
+def extract(data: bytes, extension: str, *, max_pages: int, timeout: float = 30) -> Extracted:
     """The type is decided by the extension *and* checked against the content."""
     if extension == ".pdf":
-        return _pdf(data, max_pages)
+        return _pdf(data, max_pages, timeout)
     if b"\x00" in data:
         raise UnreadableDocumentError("This is not a text file")
     try:
@@ -56,30 +57,44 @@ def extract(data: bytes, extension: str, *, max_pages: int) -> Extracted:
     return Extracted(title, None, passages)
 
 
-def _pdf(data: bytes, max_pages: int) -> Extracted:
+def _pdf(data: bytes, max_pages: int, timeout: float) -> Extracted:
     if not data.startswith(b"%PDF-"):
         raise UnreadableDocumentError("This is not a PDF file")
-    try:
-        reader = PdfReader(io.BytesIO(data))
-        if reader.is_encrypted:
-            raise UnreadableDocumentError("The PDF is password-protected")
-        count = len(reader.pages)
-        if count > max_pages:
-            raise UnreadableDocumentError(f"The PDF has {count} pages; the limit is {max_pages}")
-        passages = [
-            Passage(chunk, page=number)
-            for number, page in enumerate(reader.pages, start=1)
-            for chunk in _pack(_paragraphs(page.extract_text().replace("\x00", "")))
-        ]
-    except UnreadableDocumentError:
-        raise
-    except (PyPdfError, ValueError, KeyError, TypeError, RecursionError, OverflowError) as exc:
-        raise UnreadableDocumentError("The PDF is damaged and could not be read") from exc
+    count, texts = read_pdf(data, max_pages, timeout)
+    passages = [
+        Passage(chunk, page=number)
+        for number, text in enumerate(texts, start=1)
+        for chunk in _pack(_paragraphs(text))
+    ]
     if sum(len(p.text) for p in passages) < 20:
         raise UnreadableDocumentError(
             "No text found: this looks like a scanned PDF (pictures of pages)"
         )
     return Extracted(None, count, passages)
+
+
+def read_pdf(data: bytes, max_pages: int, timeout: float) -> tuple[int, list[str]]:
+    """Page texts, read in a separate process that is stopped after `timeout` seconds."""
+    # Only what Python needs to start: no database address, no keys.
+    environment = {k: os.environ[k] for k in ("PATH", "SYSTEMROOT") if k in os.environ}
+    try:
+        done = subprocess.run(  # noqa: S603 (fixed command; the file arrives as input)
+            [sys.executable, "-m", "app.ai.rag.pdf_worker", str(max_pages)],
+            input=data,
+            capture_output=True,
+            timeout=timeout,
+            cwd=Path(__file__).resolve().parents[3],
+            env=environment,
+            check=True,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise UnreadableDocumentError("The PDF takes too long to read") from exc
+    except subprocess.CalledProcessError as exc:  # killed, or out of memory
+        raise UnreadableDocumentError("The PDF is too complicated to read") from exc
+    result = json.loads(done.stdout)
+    if "error" in result:
+        raise UnreadableDocumentError(result["error"])
+    return result["pages"], result["texts"]
 
 
 def split_markdown(text: str) -> tuple[str | None, list[Passage]]:

@@ -29,6 +29,7 @@ from app.providers.registry import ProviderRegistry
 from app.services.instrument_service import register_instrument
 from app.services.market_data_service import MarketDataService
 from app.services.reference_data import seed_reference_data
+from tests.conftest import use_own_limits
 from tests.factories import make_user
 from tests.market_helpers import FIXED_NOW, FakeProvider, bars
 
@@ -76,6 +77,7 @@ def market(
 @pytest.fixture
 def api(db_session: Session, market: MarketDataService) -> Iterator[TestClient]:
     app = create_app()
+    use_own_limits(app)
     app.dependency_overrides[get_db] = lambda: db_session
     app.dependency_overrides[get_market_service] = lambda: market
     app.dependency_overrides[get_settings] = lambda: market.settings

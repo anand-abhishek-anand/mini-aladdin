@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.api.deps import AppSettings, CurrentUser, DbSession
+from app.api.deps import CALCULATION, AppSettings, CurrentUser, DbSession
 from app.providers.registry import ProviderRegistry, get_provider_registry
 from app.schemas.risk import (
     RiskReport,
@@ -37,6 +37,7 @@ Service = Annotated[RiskService, Depends(get_risk_service)]
 
 @router.post(
     "/var",
+    dependencies=[CALCULATION],
     response_model=RiskReport,
     summary="Run historical, parametric and Monte Carlo VaR/CVaR plus risk decomposition",
 )
@@ -60,7 +61,12 @@ def scenarios(
     return service.scenario_library(portfolio_id, price_source)
 
 
-@router.post("/stress", response_model=StressReport, summary="Run stress scenarios")
+@router.post(
+    "/stress",
+    dependencies=[CALCULATION],
+    response_model=StressReport,
+    summary="Run stress scenarios",
+)
 def run_stress(portfolio_id: uuid.UUID, body: StressRequest, service: Service) -> StressReport:
     return service.stress(portfolio_id, body)
 

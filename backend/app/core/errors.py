@@ -103,6 +103,17 @@ class ServiceUnavailableError(AppError):
     code = "SERVICE_UNAVAILABLE"
 
 
+class RateLimitedError(AppError):
+    """Too many requests. `Retry-After` tells programs how many seconds to wait."""
+
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    code = "RATE_LIMITED"
+
+    def __init__(self, message: str, retry_after: int) -> None:
+        super().__init__(message, details={"retry_after_seconds": retry_after})
+        self.headers = {"Retry-After": str(retry_after)}
+
+
 def _error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
     return {
         "error": {

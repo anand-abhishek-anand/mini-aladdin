@@ -8,7 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import AppSettings, CurrentUser, DbSession
+from app.api.deps import CALCULATION, AppSettings, CurrentUser, DbSession
 from app.providers.registry import ProviderRegistry, get_provider_registry
 from app.schemas.analytics import CorrelationReport, PerformanceReport, SnapshotRebuild
 from app.services.analytics_service import AnalyticsService
@@ -57,6 +57,7 @@ def performance(
 
 @router.get(
     "/correlation",
+    dependencies=[CALCULATION],
     response_model=CorrelationReport,
     summary="Correlation and covariance of current holdings' daily returns",
 )
@@ -71,6 +72,7 @@ def correlation(
 
 @router.post(
     "/snapshots",
+    dependencies=[CALCULATION],
     response_model=SnapshotRebuild,
     summary="Rebuild the stored end-of-day valuation series (also done nightly after sync)",
 )

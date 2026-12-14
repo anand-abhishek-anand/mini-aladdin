@@ -111,7 +111,7 @@ sequenceDiagram
     R-->>U: 200 JSON
 ```
 
-## 3. Repository structure (target)
+## 3. Repository structure
 
 ```text
 mini-aladdin/
@@ -173,6 +173,8 @@ mini-aladdin/
 | Background jobs | Celery + Redis | Retries, scheduling (beat), well documented | RQ, Dramatiq, APScheduler |
 | Document search | PostgreSQL full-text search, weighted by word rarity | No model download, one database, ownership filtered in the same SQL. Matches words, not meanings | pgvector + an embedding model, Chroma |
 | LLM | Google Gemini over REST, behind a small interface (`ChatModel`) | The development laptop (6 GB RAM, no GPU) cannot run a capable local model. Costs privacy: see README, "What is sent to Google" | Ollama (local, private, needs about 8 GB) |
+| HTTPS and front door | Caddy | Gets and renews certificates by itself, in ten lines of configuration | nginx + certbot, Traefik |
+| Request limits | Own fixed-window counter on Redis, in memory if Redis fails | 100 lines we understand; keys by address, account and both | slowapi, limits at the proxy (cannot see accounts) |
 | ML tracking | MLflow | Experiments, artifacts, model registry | Weights & Biases |
 
 ## 5. External dependencies and credentials
@@ -184,9 +186,9 @@ mini-aladdin/
 | Redis 7 | Phase 2 | None locally | Cache + Celery broker |
 | MLflow | Phase 6 | None locally | Runs in Docker: metadata in its own `mlflow` database in the project PostgreSQL, model files on the `mlflow_artifacts` volume, served through the MLflow server; job execution off (~400 MB) |
 | Google Gemini | Phase 9 | Your own key in `.env` (`GEMINI_API_KEY`) | Free tier with request limits; Google may use the text sent. Optional: without a key only the assistant is off |
-| Cloud host | Phase 17 | Your account | e.g. Render / Railway / a VM; decided at deployment time |
+| Host | Phase 17 | None | This laptop, or any Linux server with Docker (docs/DEPLOYMENT.md) |
 
-Secrets live only in `.env` (git-ignored). `.env.example` documents every variable with safe
+Secrets live only in `.env` and `.env.production` (git-ignored). `.env.example` documents every variable with safe
 placeholder values.
 
 ## 6. Data-integrity principles

@@ -8,8 +8,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Response, UploadFile, status
 
 from app.ai.llm import ChatModel, get_chat_model
-from app.api.deps import AppSettings, CurrentUser, DbSession
+from app.api.deps import UPLOAD, AppSettings, CurrentUser, DbSession, Limiter
 from app.core.errors import DomainValidationError
+from app.core.ratelimit import DAY, Rule
 from app.models import Document
 from app.providers.registry import ProviderRegistry, get_provider_registry
 from app.schemas.assistant import (
@@ -64,7 +65,16 @@ def assistant_status(service: Assistant) -> AssistantStatus:
 
 
 @router.post("/ask", response_model=ConversationOut, summary="Ask a question")
-def ask(body: AskRequest, service: Assistant) -> ConversationOut:
+def ask(
+    body: AskRequest, service: Assistant, settings: AppSettings, limiter: Limiter
+) -> ConversationOut:
+    if service.model is not None:  # days change at midnight UTC (05:30 in India)
+        mine, everyone = (
+            settings.assistant_daily_questions_per_user,
+            settings.assistant_daily_questions_total,
+        )
+        limiter.check(Rule("ask-user", mine, DAY, "questions today"), str(service.user.id))
+        limiter.check(Rule("ask-all", everyone, DAY, "questions on this site today"))
     return service.ask(body.question, body.conversation_id, body.portfolio_id)
 
 
@@ -105,6 +115,7 @@ def documents(service: Documents) -> list[DocumentOut]:
 
 @router.post(
     "/documents",
+    dependencies=[UPLOAD],
     response_model=DocumentOut,
     status_code=status.HTTP_201_CREATED,
     summary="Upload a PDF, text or Markdown file (visible to you only)",

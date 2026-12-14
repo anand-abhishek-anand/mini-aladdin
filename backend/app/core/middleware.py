@@ -35,6 +35,13 @@ def register_middleware(app: FastAPI) -> None:
         start = time.perf_counter()
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
+        if request.url.path.startswith("/api/"):
+            # Portfolio figures must not stay in a shared cache, and JSON is never a web page.
+            response.headers.setdefault("Cache-Control", "no-store")
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+            response.headers.setdefault(
+                "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"
+            )
         logger.info(
             "%s %s -> %s (%.1f ms)",
             request.method,

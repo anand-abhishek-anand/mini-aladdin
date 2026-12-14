@@ -15,7 +15,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request, Response, status
 
-from app.api.deps import AppSettings, AuthSvc, CurrentUser
+from app.api.deps import AppSettings, AuthSvc, CurrentUser, Limiter
+from app.core import ratelimit as rl
 from app.core.config import Settings
 from app.schemas.auth import (
     LoginRequest,
@@ -25,7 +26,7 @@ from app.schemas.auth import (
     TokenResponse,
     UserOut,
 )
-from app.services.auth_service import AuthSession, ClientInfo
+from app.services.auth_service import AuthSession, ClientInfo, normalise_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 COOKIE_PATH = "/api/v1/auth"
@@ -62,15 +63,27 @@ def _issue(response: Response, session: AuthSession, settings: Settings) -> Toke
     status_code=status.HTTP_201_CREATED,
     summary="Create an account",
 )
-def register(body: RegisterRequest, auth: AuthSvc) -> UserOut:
+def register(body: RegisterRequest, request: Request, auth: AuthSvc, limiter: Limiter) -> UserOut:
+    limiter.check(rl.REGISTER_ADDRESS, rl.address(request))
+    limiter.check(rl.REGISTER_ALL)
     user = auth.register(body.email, body.password, body.full_name)
     return UserOut.model_validate(user)
 
 
 @router.post("/login", response_model=TokenResponse, summary="Log in with email and password")
 def login(
-    body: LoginRequest, request: Request, response: Response, auth: AuthSvc, settings: AppSettings
+    body: LoginRequest,
+    request: Request,
+    response: Response,
+    auth: AuthSvc,
+    settings: AppSettings,
+    limiter: Limiter,
 ) -> TokenResponse:
+    # Before the password is checked: hashing is slow on purpose, so it must be limited too.
+    ip, email = rl.address(request), normalise_email(body.email)
+    limiter.check(rl.LOGIN_ADDRESS, ip)
+    limiter.check(rl.LOGIN_PAIR, f"{ip}|{email}")
+    limiter.check(rl.LOGIN_ACCOUNT, email)
     return _issue(response, auth.login(body.email, body.password, _client(request)), settings)
 
 
@@ -78,8 +91,9 @@ def login(
     "/refresh", response_model=TokenResponse, summary="New access token from the refresh cookie"
 )
 def refresh(
-    request: Request, response: Response, auth: AuthSvc, settings: AppSettings
+    request: Request, response: Response, auth: AuthSvc, settings: AppSettings, limiter: Limiter
 ) -> TokenResponse:
+    limiter.check(rl.REFRESH_ADDRESS, rl.address(request))
     raw = request.cookies.get(settings.refresh_cookie_name)
     return _issue(response, auth.refresh(raw, _client(request)), settings)
 
@@ -112,7 +126,9 @@ def change_password(
     user: CurrentUser,
     auth: AuthSvc,
     settings: AppSettings,
+    limiter: Limiter,
 ) -> TokenResponse:
+    limiter.check(rl.PASSWORD_USER, str(user.id))
     session = auth.change_password(user, body.current_password, body.new_password, _client(request))
     return _issue(response, session, settings)
 

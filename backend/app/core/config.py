@@ -70,6 +70,11 @@ class Settings(BaseSettings):
     refresh_cookie_name: str = "ma_refresh"
     password_min_length: int = Field(default=10, ge=8)
 
+    # --- Limits (Milestone 11). The rules are in core/ratelimit.py. -------------------------
+    rate_limits_enabled: bool = True
+    max_portfolios_per_user: int = Field(default=50, ge=1)
+    max_transactions_per_portfolio: int = Field(default=10_000, ge=1)
+
     # --- Portfolio ledger (Milestone 3) ---------------------------------------------------
     # A trade price this far from the stored close for that day triggers a warning
     # (typo guard, e.g. 13415 instead of 1341.5). The trade is still recorded.
@@ -109,11 +114,15 @@ class Settings(BaseSettings):
     gemini_model: str = Field(default="gemini-3.5-flash-lite", pattern=r"^[a-z0-9.\-]+$")
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
     llm_timeout_seconds: float = Field(default=45, gt=0, le=110)  # nginx gives up at 120
+    # Every account shares the one Gemini key, so one person must not use up the day for all.
+    assistant_daily_questions_per_user: int = Field(default=30, ge=1)
+    assistant_daily_questions_total: int = Field(default=150, ge=1)
     assistant_max_tool_rounds: int = Field(default=3, ge=1, le=6)
     # The teaching notes everyone can search. Docker mounts them elsewhere.
     learning_notes_dir: str = str(Path(__file__).resolve().parents[3] / "docs" / "learning")
     upload_max_bytes: int = Field(default=5_000_000, ge=1_000, le=50_000_000)
     upload_max_pages: int = Field(default=300, ge=1, le=2_000)
+    upload_read_seconds: float = Field(default=30, gt=0, le=110)  # then a PDF is given up
     upload_max_documents: int = Field(default=20, ge=1, le=1_000)  # per user
     # Host headers the MCP endpoint accepts (DNS-rebinding protection). ":*" = any port; the bare
     # names are needed too, because nginx passes the host on without its port.

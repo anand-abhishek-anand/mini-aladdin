@@ -11,7 +11,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import CurrentUser, DbSession, MarketService
+from app.api.deps import PRICE_UPDATE, AdminUser, CurrentUser, DbSession, MarketService
 from app.api.v1.converters import freshness_out, sync_run_out
 from app.models.enums import Exchange, InstrumentType
 from app.repositories import market_repository as repo
@@ -68,9 +68,12 @@ def search(
     "",
     response_model=InstrumentOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Register an NSE/BSE symbol not in the default universe",
+    summary="Register an NSE/BSE symbol not in the default universe (ADMIN)",
 )
-def create(body: InstrumentCreate, db: DbSession, market: MarketService) -> InstrumentOut:
+def create(
+    body: InstrumentCreate, _admin: AdminUser, db: DbSession, market: MarketService
+) -> InstrumentOut:
+    # ADMIN only: the list is shared, so a wrong name or sector would reach every user's risk page.
     instrument = register_instrument(
         db,
         market,
@@ -120,6 +123,7 @@ def prices(
 
 @router.post(
     "/{symbol}/sync",
+    dependencies=[PRICE_UPDATE],
     response_model=SyncRunOut,
     summary="Fetch, validate and store prices from a provider (synchronous)",
 )

@@ -1,0 +1,197 @@
+# Production. Separate from docker-compose.yml: own database, own secrets, one open door (HTTPS).
+#
+#   py -3.12 scripts/make_production_env.py          once: writes .env.production with new secrets
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# See docs/DEPLOYMENT.md. Needs about 3 GB of memory for Docker; stop the development stack first.
+
+name: mini-aladdin-prod
+
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+x-app: &app
+  <<: *hardened
+  build: ./backend
+  image: mini-aladdin-prod-backend
+  read_only: true          # an intruder cannot change the program or leave anything behind
+  tmpfs: [/tmp]
+  networks: [inside, outside]
+  # Listed one by one, not env_file: the app must not receive the database administrator's password.
+  environment: &app-env
+    ENVIRONMENT: production
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    LOG_FORMAT: json
+    HOME: /tmp             # yfinance keeps a small cache in the home folder
+    TZ: Asia/Kolkata
+    JWT_SECRET_KEY: ${JWT_SECRET_KEY:?run scripts/make_production_env.py first}
+    DATABASE_URL: postgresql+psycopg://${APP_DB_USER}:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB}
+    REDIS_URL: redis://redis:6379/0
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+    GIT_PYTHON_REFRESH: quiet
+    MLFLOW_DISABLE_AGENT_HINT: "1"
+    CORS_ORIGINS: https://${SITE_ADDRESS}
+    MCP_ALLOWED_HOSTS: ${SITE_ADDRESS}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    ASSISTANT_DAILY_QUESTIONS_PER_USER: ${ASSISTANT_DAILY_QUESTIONS_PER_USER:-10}
+    ASSISTANT_DAILY_QUESTIONS_TOTAL: ${ASSISTANT_DAILY_QUESTIONS_TOTAL:-100}
+    # Proxies whose X-Forwarded-For header is believed: Docker's private networks. The backend has
+    # no open port, so only Caddy can reach it.
+    FORWARDED_ALLOW_IPS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+
+services:
+  caddy:
+    <<: *hardened
+    image: caddy:2.11.9-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?run scripts/make_production_env.py first}
+      HSTS_SECONDS: ${HSTS_SECONDS:-0}
+    cap_add: [NET_BIND_SERVICE]
+    ports:
+      # 127.0.0.1 = this computer only. On a server set BIND_ADDRESS=0.0.0.0.
+      - "${BIND_ADDRESS:-127.0.0.1}:80:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data     # certificates
+      - caddy_config:/config
+    networks: [outside]
+    depends_on:
+      backend: { condition: service_healthy }
+      frontend: { condition: service_started }
+    mem_limit: 128m
+
+  frontend:
+    <<: *hardened
+    build: ./frontend
+    cap_add: [CHOWN, SETUID, SETGID, NET_BIND_SERVICE]   # nginx starts as root, serves as nobody
+    read_only: true
+    tmpfs: [/var/cache/nginx, /run]
+    networks: [outside]
+    depends_on:
+      backend: { condition: service_healthy }
+    mem_limit: 64m
+
+  backend:
+    <<: *app
+    volumes:
+      - ./docs/learning:/docs/learning:ro
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    mem_limit: 1g
+
+  worker:
+    <<: *app
+    # One machine, so the daily schedule (-B) runs inside the one worker.
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "-B", "--loglevel=INFO", "--concurrency=1", "--schedule=/tmp/celerybeat-schedule"]
+    depends_on:
+      backend: { condition: service_healthy }
+      mlflow: { condition: service_healthy }
+    mem_limit: 1280m
+
+  db:
+    <<: *hardened
+    image: pgvector/pgvector:pg17
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/make_production_env.py first}
+      POSTGRES_DB: ${POSTGRES_DB}
+      APP_DB_USER: ${APP_DB_USER}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/production:/docker-entrypoint-initdb.d:ro
+    networks: [inside]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    stop_grace_period: 1m
+    mem_limit: 768m
+
+  redis:
+    <<: *hardened
+    image: redis:7-alpine
+    # Cache, job queue and request counters: nothing that must survive a restart.
+    command: ["redis-server", "--save", "", "--maxmemory", "96mb", "--maxmemory-policy", "volatile-ttl"]
+    user: redis
+    read_only: true
+    networks: [inside]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+
+  mlflow:
+    <<: *hardened
+    build: ./docker/mlflow
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - mlflow_artifacts:/mlartifacts
+    networks: [inside]        # no open port: MLflow has no login of its own
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    mem_limit: 640m
+
+  backup:
+    <<: *hardened
+    image: pgvector/pgvector:pg17     # has the pg_dump that matches the server
+    cap_add: [DAC_OVERRIDE, CHOWN, FOWNER]
+    entrypoint: ["/bin/bash"]
+    command: ["/scripts/backup.sh", "loop"]
+    init: true
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      APP_DATABASE: ${POSTGRES_DB}
+      APP_USER: ${APP_DB_USER}
+      TZ: Asia/Kolkata
+    volumes:
+      - ./docker/backup:/scripts:ro
+      - ${BACKUP_DIR:?run scripts/make_production_env.py first}:/backups
+      - mlflow_artifacts:/mlartifacts
+    networks: [inside]
+    depends_on:
+      db: { condition: service_healthy }   # not the backend: a restore needs it stopped
+    healthcheck:
+      test: ["CMD", "/bin/bash", "/scripts/backup.sh", "healthy"]
+      interval: 5m
+      start_period: 2m
+    mem_limit: 256m
+
+networks:
+  inside:
+    internal: true     # no way to the internet, in or out
+  outside:
+
+volumes:
+  pgdata:
+  mlflow_artifacts:
+  caddy_data:
+  caddy_config:

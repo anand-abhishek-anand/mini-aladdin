@@ -413,6 +413,28 @@ def test_mcp_tokens_open_mcp_only_and_stop_when_revoked_or_expired(
     assert mcp(client, second, "tools/list").status_code == 401
 
 
+def test_one_person_cannot_use_up_the_questions_of_everyone(
+    client: TestClient,
+    app: FastAPI,
+    asha: dict[str, str],
+    ravi: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(get_settings(), "assistant_daily_questions_per_user", 2)
+    monkeypatch.setattr(get_settings(), "assistant_daily_questions_total", 3)
+    codes = []
+    for person in (asha, asha, asha, ravi, ravi):
+        use(app, Echo(DONE, template="Hello."))
+        codes.append(ask(client, person, "Hello?").status_code)
+    # Asha's third is refused. Ravi has one left; then the whole site's three are gone.
+    assert codes == [200, 200, 429, 200, 429]
+
+
+def test_mcp_is_limited_even_without_a_token(client: TestClient, app: FastAPI) -> None:
+    codes = [mcp(client, None, "tools/list").status_code for _ in range(241)]
+    assert set(codes[:240]) == {401} and codes[240] == 429
+
+
 def test_mcp_refuses_unknown_hosts(client: TestClient, asha: dict[str, str]) -> None:
     token = new_token(client, asha)["token"]
     assert mcp(client, token, "tools/list", host="localhost").status_code == 200  # behind nginx

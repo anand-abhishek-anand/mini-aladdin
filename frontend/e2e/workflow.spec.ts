@@ -11,10 +11,15 @@ test.describe.configure({ mode: 'serial' }) // one story: each step uses what th
 
 let page: Page
 let portfolioUrl = ''
+const blocked: string[] = [] // what the Content-Security-Policy refused
 
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage()
+  page.on('console', (m) => {
+    if (/content security policy/i.test(m.text())) blocked.push(m.text())
+  })
 })
+test.afterEach(() => expect(blocked).toEqual([]))
 test.afterAll(() => page.close())
 
 const region = (name: string | RegExp) => page.getByRole('region', { name })

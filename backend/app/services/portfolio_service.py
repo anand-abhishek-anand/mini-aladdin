@@ -128,6 +128,11 @@ class PortfolioService:
         name = body.name.strip()
         if repo.portfolio_name_taken(self.session, self.user.id, name):
             raise ConflictError(f"You already have a portfolio called {name!r}", code="NAME_TAKEN")
+        limit = self.settings.max_portfolios_per_user
+        if repo.portfolio_count(self.session, self.user.id) >= limit:
+            raise DomainValidationError(
+                f"You can have {limit} portfolios. Delete one first.", code="TOO_MANY_PORTFOLIOS"
+            )
         portfolio = Portfolio(
             owner_id=self.user.id,
             name=name,
@@ -195,6 +200,11 @@ class PortfolioService:
         portfolio = self.get(portfolio_id, lock=True)
         if portfolio.status is PortfolioStatus.ARCHIVED:
             raise DomainValidationError("This portfolio is archived", code="PORTFOLIO_ARCHIVED")
+        limit = self.settings.max_transactions_per_portfolio
+        if repo.transaction_count(self.session, portfolio.id) >= limit:
+            raise DomainValidationError(
+                f"A portfolio can hold {limit} transactions", code="TOO_MANY_TRANSACTIONS"
+            )
         if body.trade_date > self.today_ist():
             raise DomainValidationError(
                 "Trade date cannot be in the future", code="FUTURE_TRADE_DATE"

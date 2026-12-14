@@ -68,6 +68,7 @@ services:
       MLFLOW_TRACKING_URI: http://mlflow:5000
       GIT_PYTHON_REFRESH: quiet          # MLflow probes git for source versions; the image has none
       MLFLOW_DISABLE_AGENT_HINT: "1"
+      FORWARDED_ALLOW_IPS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16   # nginx tells who is asking
     volumes:
       - ./docs/learning:/docs/learning:ro   # teaching notes the assistant can search
     depends_on: &container-deps
@@ -85,7 +86,7 @@ services:
 
   worker:
     # Runs background jobs (bulk market sync) and the daily 18:30 IST schedule (-B = embedded beat).
-    # One worker with embedded beat is fine for a single-machine prototype; production runs beat separately.
+    # One worker with embedded beat is right for a single machine; with several, run beat separately.
     build: ./backend
     env_file: .env
     environment: *container-env
@@ -96,6 +97,33 @@ services:
       mlflow:
         condition: service_healthy   # training and forecasts log to / load from MLflow
     command: ["celery", "-A", "app.tasks.celery_app", "worker", "-B", "--loglevel=INFO", "--concurrency=1", "--schedule=/tmp/celerybeat-schedule"]
+
+  backup:
+    # One backup a day of the database and the trained models, outside this folder (which may be
+    # synced to a cloud). See docs/DEPLOYMENT.md for restoring.
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    entrypoint: ["/bin/bash"]
+    command: ["/scripts/backup.sh", "loop"]
+    init: true
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      APP_DATABASE: ${POSTGRES_DB:-mini_aladdin}
+      APP_USER: ${POSTGRES_USER}
+      TZ: Asia/Kolkata
+    volumes:
+      - ./docker/backup:/scripts:ro
+      - ${BACKUP_DIR:-${USERPROFILE:-${HOME}}/mini-aladdin-backups/development}:/backups
+      - mlflow_artifacts:/mlartifacts
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/bin/bash", "/scripts/backup.sh", "healthy"]
+      interval: 5m
+      start_period: 2m
 
   frontend:
     build: ./frontend

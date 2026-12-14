@@ -52,7 +52,12 @@ class DocumentService:
             raise ConflictError(f"Already uploaded as {existing.filename}", code="DUPLICATE_FILE")
         try:
             document = _store(
-                self.session, self.user.id, name, data, max_pages=self.settings.upload_max_pages
+                self.session,
+                self.user.id,
+                name,
+                data,
+                max_pages=self.settings.upload_max_pages,
+                timeout=self.settings.upload_read_seconds,
             )
         except rag.UnreadableDocumentError as exc:
             raise DomainValidationError(f"{exc}.", code="UNREADABLE_FILE") from exc
@@ -85,10 +90,16 @@ class DocumentService:
 
 
 def _store(
-    session: Session, owner_id: uuid.UUID | None, filename: str, data: bytes, *, max_pages: int
+    session: Session,
+    owner_id: uuid.UUID | None,
+    filename: str,
+    data: bytes,
+    *,
+    max_pages: int,
+    timeout: float = 30,
 ) -> Document:
     extension = PurePosixPath(filename).suffix.lower()
-    extracted = rag.extract(data, extension, max_pages=max_pages)
+    extracted = rag.extract(data, extension, max_pages=max_pages, timeout=timeout)
     document = Document(
         id=uuid.uuid4(),
         owner_id=owner_id,

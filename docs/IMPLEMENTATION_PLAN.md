@@ -134,4 +134,14 @@ Milestones M1–M5 deliver steps 1–7; M6–M10 deliver step 8.
   - [x] Form validation tests; Playwright test of the whole workflow on its own database, with no page wider than 375 px in either theme
   - [x] Teaching note 10
   - [ ] Deferred: ML training in the browser test, other browsers, scheduled or emailed reports
-- [ ] M11 Security hardening, CI/CD, deployment, documentation
+- [x] **M11 Hardening, CI/CD, deployment, documentation**
+  - [x] Open sign-up reviewed endpoint by endpoint; shared instrument list is ADMIN-only
+  - [x] Limits per address, account and site (Redis, in memory if it fails), also for MCP; real visitor address behind the proxies
+  - [x] PDFs read in a separate process with time, memory, page and text limits and no secrets
+  - [x] Content-Security-Policy (also enforced in the browser tests), no API description in production
+  - [x] Production compose: HTTPS through Caddy, read-only containers without capabilities, unprivileged database user, closed inner network
+  - [x] Daily backups (7 days, 4 weeks) with a restore that was tried: lost rows, damaged file, database in use, development to production
+  - [x] GitHub Actions: backend, frontend, browser, production installation, secrets and known weaknesses; Dependabot
+  - [ ] First green run on GitHub (the workflow's steps passed on this laptop; the repository does not exist yet)
+  - [x] DEPLOYMENT, SECURITY, METHODOLOGY, LICENSE, teaching note 11
+  - [ ] Deferred: email confirmation, password reset, two-factor sign-in, licensed market data, encrypted or off-site backups

@@ -36,7 +36,8 @@ from starlette.types import Receive, Scope, Send
 from app.ai.tools.registry import TOOLS, ToolContext, run_tool
 from app.core.config import Settings, get_settings
 from app.core.database import get_session_factory
-from app.core.errors import AuthenticationError
+from app.core.errors import AuthenticationError, RateLimitedError
+from app.core.ratelimit import MCP_ADDRESS, MCP_USER, RateLimiter, address
 from app.models import AuditLog
 from app.providers.registry import get_provider_registry
 from app.services.token_service import authenticate
@@ -148,7 +149,8 @@ def bearer(request: Request | None) -> str:
 class McpEndpoint:
     """ASGI app: refuse requests without a valid token, pass the rest to the MCP transport."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, limiter: RateLimiter) -> None:
+        self.limiter = limiter
         self.sessions: SessionScope = lambda: get_session_factory()()
         server = build_server(settings, lambda: self.sessions(), bearer)
         # Stateless: every request stands alone, so there is no session id to steal.
@@ -162,22 +164,25 @@ class McpEndpoint:
             ),
         )
 
-    def _refuse(self, token: str) -> str | None:
-        with self.sessions() as session:
-            try:
-                authenticate(session, token)
-            except AuthenticationError as exc:
-                return exc.message
-            session.commit()
-            return None
+    def _refuse(self, token: str, visitor: str) -> AuthenticationError | RateLimitedError | None:
+        try:
+            self.limiter.check(MCP_ADDRESS, visitor)
+            with self.sessions() as session:
+                user, _ = authenticate(session, token)
+                self.limiter.check(MCP_USER, str(user.id))
+                session.commit()
+        except (AuthenticationError, RateLimitedError) as exc:
+            return exc
+        return None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
-            problem = await to_thread.run_sync(self._refuse, bearer(Request(scope)))
+            request = Request(scope)
+            problem = await to_thread.run_sync(self._refuse, bearer(request), address(request))
             if problem is not None:
-                body = {"error": {"code": "INVALID_TOKEN", "message": problem, "details": {}}}
-                headers = {"WWW-Authenticate": "Bearer"}
-                await JSONResponse(body, 401, headers)(scope, receive, send)
+                error = {"code": problem.code, "message": problem.message, "details": {}}
+                response = JSONResponse({"error": error}, problem.status_code, problem.headers)
+                await response(scope, receive, send)
                 return
         await self.manager.handle_request(scope, receive, send)
 

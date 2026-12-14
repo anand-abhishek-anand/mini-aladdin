@@ -1,0 +1,6 @@
+# Text is stored with Linux line ends. Shell scripts must also have them on Windows, because they
+# run inside Linux containers: with CRLF they fail with "bad interpreter".
+* text=auto
+*.sh text eol=lf
+Caddyfile text eol=lf
+*.ttf binary

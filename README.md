@@ -9,7 +9,7 @@ in one integrated prototype.
 > Inspired by the *categories* of capability in institutional platforms. No proprietary code,
 > branding or interfaces are used.
 
-**Status:** Milestones 1–10 complete (foundation, market data, portfolios, analytics, risk, ML, explainability, optimisation, AI assistant, reports and the finished frontend). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Status:** all 11 milestones complete. See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
 
@@ -21,8 +21,14 @@ in one integrated prototype.
 | Analytics and ML | pandas, NumPy, scikit-learn, XGBoost, SHAP, Clarabel, MLflow (Redis + Celery for background jobs) |
 | AI assistant | LangGraph, Google Gemini (your own free key), MCP server |
 
-Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Schema: [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) ·
-Learning notes: [docs/learning/](docs/learning/)
+| Document | Answers |
+|---|---|
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | How is it built, and why this way? |
+| [METHODOLOGY](docs/METHODOLOGY.md) | What does each number mean and assume? |
+| [DEPLOYMENT](docs/DEPLOYMENT.md) | Production, backups, restoring, updates |
+| [SECURITY](SECURITY.md) | What protects what, and the known limits |
+| [DATABASE_SCHEMA](docs/DATABASE_SCHEMA.md) | What is stored where? |
+| [Learning notes](docs/learning/) | The ideas behind it, one note per milestone, with questions |
 
 ## Prerequisites (Windows 11)
 
@@ -276,7 +282,21 @@ docker compose up -d --build       # db, redis, backend (migrations + seed), wor
 Open http://localhost:3000. Stop with `docker compose down` (add `-v` to also delete the
 database volume).
 
+A backup of the database is made every day in `mini-aladdin-backups` in your home folder. For the
+production setup (HTTPS, own secrets, locked-down containers) and for restoring, see
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Limits
+
+To keep one person from using up what everyone shares, the app limits sign-in attempts, new accounts,
+calculations, uploads, price updates and questions to the assistant (30 a day per person, 150 in total;
+`ASSISTANT_DAILY_QUESTIONS_PER_USER` and `_TOTAL` change that). The error says how long to wait. All
+rules are in `backend/app/core/ratelimit.py`; `RATE_LIMITS_ENABLED=false` switches them off.
+
 ## Tests and quality checks
+
+GitHub runs all of these on every push (`.github/workflows/ci.yml`), plus a production installation with
+a restored backup and a search for secrets in every commit.
 
 ```powershell
 cd backend
@@ -304,6 +324,7 @@ your data or your Gemini quota.
 | `password authentication failed` | The `.env` password differs from the one the DB volume was created with. Fix `.env`, or reset with `docker compose down -v` (deletes local data) |
 | `TEST_DATABASE_URL is not set` | Copy the variable from `.env.example` into `.env` |
 | `Activate.ps1 cannot be loaded` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| `RATE_LIMITED` (429) | Too many requests in a short time. The message says how long to wait |
 | Port 5432 already in use | Set `POSTGRES_PORT=5433` and update both URLs in `.env` |
 | `error during connect` / `docker` commands hang | Docker Desktop is not running (it does not always start after a reboot). Start it and wait for "Engine running" |
 | Sync fails with `RATE_LIMITED` or `PROVIDER_UNAVAILABLE` | Yahoo is throttling or down. Existing data is kept; retry later, or use `--provider demo` (labelled synthetic) |
@@ -319,4 +340,5 @@ your data or your Gemini quota.
 
 ## License
 
-MIT (added in Milestone 11 with the full documentation set).
+[MIT](LICENSE). The DejaVu fonts in `backend/app/reports/fonts` have their own licence beside them. Market
+data is not part of this repository and not covered by the licence.

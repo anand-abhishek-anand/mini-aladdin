@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import json
+import subprocess
 from collections.abc import Sequence
 from typing import Any
 
@@ -383,6 +384,25 @@ def make_pdf(*pages: str, password: str | None = None) -> bytes:
     out = io.BytesIO()
     writer.write(out)
     return out.getvalue()
+
+
+def test_a_pdf_that_takes_too_long_is_stopped() -> None:
+    with pytest.raises(rag.UnreadableDocumentError, match="too long"):
+        rag.extract(make_pdf("a page of text here"), ".pdf", max_pages=5, timeout=0.001)
+
+
+def test_the_pdf_reader_gets_no_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, str] = {}
+    real = subprocess.run
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        seen.update(kwargs["env"])
+        return real(*args, **kwargs)
+
+    monkeypatch.setenv("GEMINI_API_KEY", "a-secret")
+    monkeypatch.setattr(subprocess, "run", spy)
+    assert rag.extract(make_pdf("a page with enough text"), ".pdf", max_pages=5).pages == 1
+    assert "PATH" in seen and "a-secret" not in seen.values()
 
 
 def test_pdf_passages_know_their_page() -> None:

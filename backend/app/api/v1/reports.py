@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 
-from app.api.deps import AppSettings, CurrentUser, DbSession
+from app.api.deps import CALCULATION, AppSettings, CurrentUser, DbSession
 from app.providers.registry import ProviderRegistry, get_provider_registry
 from app.schemas.report import Dashboard, ReportContents, ReportFormat
 from app.services.report_service import MEDIA, ReportService
@@ -55,6 +55,7 @@ def contents(portfolio_id: uuid.UUID, service: Service) -> ReportContents:
 
 @router.get(
     "/portfolios/{portfolio_id}/report",
+    dependencies=[CALCULATION],
     summary="Download the report as PDF, Excel or CSV files (zip)",
     response_class=Response,
     responses={200: {"content": {media: {} for media in MEDIA.values()}}},
