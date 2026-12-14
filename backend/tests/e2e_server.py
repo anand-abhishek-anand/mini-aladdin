@@ -9,6 +9,7 @@ the configuration: this script cannot touch the development database.
 from __future__ import annotations
 
 import os
+import secrets
 
 import uvicorn
 from sqlalchemy import create_engine, make_url, text
@@ -36,6 +37,7 @@ def main() -> None:
         "REDIS_URL": "",
         "MLFLOW_TRACKING_URI": "",
         "GEMINI_API_KEY": "not-a-real-key",
+        "JWT_SECRET_KEY": secrets.token_urlsafe(48),
         "GEMINI_BASE_URL": STAND_IN,
         "LOG_LEVEL": "WARNING",
     }

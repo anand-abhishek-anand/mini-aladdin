@@ -18,7 +18,8 @@ export default defineConfig({
   timeout: 180_000,
   expect: { timeout: 20_000 }, // the first optimisation or PDF on a busy laptop is slow
   workers: 1, // one database, one story
-  reporter: [['list']],
+  // On GitHub a failure is also written on the run's page, readable without downloading the log.
+  reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4174',
     viewport: { width: 1280, height: 900 },
