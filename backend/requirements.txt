@@ -1,12 +1,12 @@
 # Runtime dependencies. Pinned to exact, tested versions for reproducible builds.
 # Upgrade deliberately: change a pin, run the full test suite, commit.
-fastapi==0.165.2            # web framework + OpenAPI/Swagger
+fastapi==0.167.0            # web framework + OpenAPI/Swagger
 uvicorn[standard]==0.56.0   # ASGI server that runs FastAPI
 pydantic==2.14.4            # data validation (request/response schemas)
 pydantic-settings==2.16.4   # typed settings from environment variables / .env
 SQLAlchemy==2.1.10          # ORM + SQL toolkit
 alembic==1.20.1             # database migrations
-psycopg[binary]==3.3.9      # PostgreSQL driver (psycopg 3)
+psycopg[binary]==3.3.10      # PostgreSQL driver (psycopg 3)
 argon2-cffi==25.1.0         # Argon2id password hashing
 # --- Milestone 2: market data ---
 pandas==3.1.2               # tabular time series (bars, validation)
@@ -19,9 +19,9 @@ celery[redis]==5.7.0        # background jobs + daily schedule (beat)
 PyJWT==2.15.1               # JSON Web Tokens (access tokens, HS256)
 email-validator==2.4.0      # EmailStr validation in Pydantic schemas
 # --- Milestone 6: machine learning ---
-scikit-learn==1.9.1         # linear models, metrics, pipelines (brings scipy)
+scikit-learn==1.10.0         # linear models, metrics, pipelines (brings scipy)
 xgboost-cpu==3.4.1          # gradient-boosted trees (CPU-only build: no CUDA libraries)
-mlflow-skinny==3.18.0       # MLflow client: experiment tracking + model registry
+mlflow-skinny==3.18.1       # MLflow client: experiment tracking + model registry
 skops==0.16.0               # safe scikit-learn model files (no pickle) used by MLflow
 # --- Milestone 7: explainability ---
 shap==0.54.1                # SHAP values for tree and linear models

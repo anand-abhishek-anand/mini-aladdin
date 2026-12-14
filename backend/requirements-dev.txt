@@ -2,5 +2,5 @@
 pytest==9.2.0        # test runner
 pytest-cov==7.1.0    # coverage reports
 httpx2==2.18.1       # HTTP client used by FastAPI's TestClient
-ruff==0.17.6         # linter + formatter
+ruff==0.17.7         # linter + formatter
 mypy==2.4.1          # static type checker

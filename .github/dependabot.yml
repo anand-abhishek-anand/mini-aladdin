@@ -9,9 +9,15 @@ updates:
     directory: /frontend
     schedule: { interval: monthly }
     groups: { npm: { patterns: ["*"] } }
+    ignore: # by hand, together with the tools that depend on them
+      - { dependency-name: typescript, update-types: ["version-update:semver-major"] }
+      - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
   - package-ecosystem: docker
     directories: [/backend, /frontend, /docker/mlflow]
     schedule: { interval: monthly }
+    ignore: # new language versions change CI, .venv and the documentation too, not only an image
+      - { dependency-name: python, update-types: ["version-update:semver-major", "version-update:semver-minor"] }
+      - { dependency-name: node, update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
