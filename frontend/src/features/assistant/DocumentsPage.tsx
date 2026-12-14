@@ -54,7 +54,7 @@ export function DocumentsPage() {
               accept=".pdf,.txt,.md"
               disabled={upload.isPending}
               onChange={(event) => choose(event.target.files?.[0])}
-              className="mt-2 block text-sm file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1.5 file:text-on-ink"
+              className="mt-2 block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1.5 file:text-on-ink"
             />
           </label>
           <p className="max-w-3xl text-xs text-slate-500">
