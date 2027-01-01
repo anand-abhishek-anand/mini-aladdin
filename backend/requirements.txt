@@ -1,38 +1,38 @@
 # Runtime dependencies. Pinned to exact, tested versions for reproducible builds.
 # Upgrade deliberately: change a pin, run the full test suite, commit.
-fastapi==0.167.0            # web framework + OpenAPI/Swagger
-uvicorn[standard]==0.56.0   # ASGI server that runs FastAPI
+fastapi==0.170.3            # web framework + OpenAPI/Swagger
+uvicorn[standard]==0.58.0   # ASGI server that runs FastAPI
 pydantic==2.14.4            # data validation (request/response schemas)
 pydantic-settings==2.16.4   # typed settings from environment variables / .env
 SQLAlchemy==2.1.10          # ORM + SQL toolkit
 alembic==1.20.1             # database migrations
-psycopg[binary]==3.3.10      # PostgreSQL driver (psycopg 3)
+psycopg[binary]==3.3.11      # PostgreSQL driver (psycopg 3)
 argon2-cffi==25.1.0         # Argon2id password hashing
 # --- Milestone 2: market data ---
 pandas==3.1.2               # tabular time series (bars, validation)
-numpy==2.5.5                # numerics, business-day calendar, demo GBM simulation
-yfinance==1.8.0             # Yahoo Finance adapter (unofficial data source)
+numpy==2.6.0                # numerics, business-day calendar, demo GBM simulation
+yfinance==1.9.0             # Yahoo Finance adapter (unofficial data source)
 tzdata==2026.6              # IANA time zones (Asia/Kolkata) on Windows / slim images
-redis==8.2.0                # cache client
+redis==8.2.1                # cache client
 celery[redis]==5.7.0        # background jobs + daily schedule (beat)
 # --- Milestone 3: authentication ---
 PyJWT==2.15.1               # JSON Web Tokens (access tokens, HS256)
 email-validator==2.4.0      # EmailStr validation in Pydantic schemas
 # --- Milestone 6: machine learning ---
 scikit-learn==1.10.0         # linear models, metrics, pipelines (brings scipy)
-xgboost-cpu==3.4.1          # gradient-boosted trees (CPU-only build: no CUDA libraries)
-mlflow-skinny==3.18.1       # MLflow client: experiment tracking + model registry
+xgboost-cpu==3.5.0          # gradient-boosted trees (CPU-only build: no CUDA libraries)
+mlflow-skinny==3.19.0       # MLflow client: experiment tracking + model registry
 skops==0.16.0               # safe scikit-learn model files (no pickle) used by MLflow
 # --- Milestone 7: explainability ---
 shap==0.54.1                # SHAP values for tree and linear models
 # --- Milestone 8: portfolio optimisation ---
 clarabel==0.11.1            # interior-point solver for convex problems with limits
 # --- Milestone 9: AI assistant ---
-langgraph==1.3.3            # the assistant's workflow as an explicit graph of steps
-mcp==2.3.0                  # Model Context Protocol server (tools for outside AI apps)
+langgraph==1.3.6            # the assistant's workflow as an explicit graph of steps
+mcp==2.4.1                  # Model Context Protocol server (tools for outside AI apps)
 httpx==0.29.0               # HTTP client for the Gemini API
-pypdf==7.3.1                # text from uploaded PDFs
-python-multipart==0.0.34    # file uploads in FastAPI
+pypdf==7.4.2                # text from uploaded PDFs
+python-multipart==0.0.37    # file uploads in FastAPI
 # --- Milestone 10: reports ---
-reportlab==5.1.3            # PDF files
+reportlab==5.2.0            # PDF files
 openpyxl==3.1.5             # Excel files
